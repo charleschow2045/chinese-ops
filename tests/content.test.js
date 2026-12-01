@@ -258,12 +258,12 @@ t("essay: no duplicate sentences, keyPhrases or scenarios (they are quiz options
 });
 
 // ---------------------------------------------------------------- 文言文選讀
-t("prose: 36 passages (階段 10b-2 first batch so far: 愚公移山), unique ids, 9 / 9 / 9 / 9 of 小五 / 小六 / 中一 / 中二, level only p5 / p6 / s1 / s2", () => {
-  assert.equal(PROSE.length, 36);
+t("prose: 37 passages (階段 10b-2 first batch: 愚公移山 and 岳飛之少年時代), unique ids, 9 / 9 / 9 / 10 of 小五 / 小六 / 中一 / 中二, level only p5 / p6 / s1 / s2", () => {
+  assert.equal(PROSE.length, 37);
   assert.deepEqual(dups(PROSE.map((x) => x.id)), []);
   for (const x of PROSE) assert.ok(LEVELS.includes(x.level), `${x.id}: level ${x.level}`);
   const n = countBy(PROSE, (x) => x.level);
-  assert.deepEqual([n.p5, n.p6, n.s1, n.s2], [9, 9, 9, 9]);
+  assert.deepEqual([n.p5, n.p6, n.s1, n.s2], [9, 9, 9, 10]);
 });
 
 // 階段 10b: 文言文選讀 is the only module that has content at every level (the other modules still have none at s2, see FILLED_LEVELS)
@@ -341,7 +341,7 @@ t("prose 10b: the 8 passages exist, are all level s2 and spread their correct an
   const batch = batch10b();
   batch.forEach((x, i) => assert.ok(x, `missing ${PROSE_10B[i]}`));
   assert.ok(batch.every((x) => x.level === "s2"));
-  assert.equal(PROSE.filter((x) => x.level === "s2").length, 9); // the 8 of 10b + 愚公移山 (階段 10b-2)
+  assert.equal(PROSE.filter((x) => x.level === "s2").length, 10); // the 8 of 10b + 愚公移山 + 岳飛之少年時代 (階段 10b-2)
   const n = [0, 0, 0, 0];
   for (const x of batch) {
     const idx = x.questions.map((q) => q.correctIndex);
@@ -354,7 +354,7 @@ t("prose 10b: the 8 passages exist, are all level s2 and spread their correct an
 
 t("prose 10b: 荀巨伯遠看友人疾 is still there (愚公移山 was held back in 10b and added in 階段 10b-2 from the user's copy of the 教育局 Booklet)", () => {
   assert.ok(PROSE.some((x) => x.id === "xun-ju-bo-yuan-kan-you-ren-ji" && x.source === "《世說新語．德行》"));
-  assert.ok(PROSE.some((x) => x.id === "yu-gong-yi-shan"));
+  assert.ok(PROSE.some((x) => x.id === "yu-gong-yi-shan") && PROSE.some((x) => x.id === "yue-fei-zhi-shao-nian-shi-dai"));
 });
 
 t("prose 10b: a 節錄 title says so in the 背景; the 楊修之死 background says it is a novel and that 史書 (《後漢書》) is the reference", () => {
@@ -367,12 +367,16 @@ t("prose 10b: a 節錄 title says so in the 背景; the 楊修之死 background 
 t("prose 10b: no 粵拼 except the ones checked against a dictionary page (the 8 of 10b + the 14 printed in the 教育局 Booklet = exactly 22 allowed)", () => {
   assert.equal(Object.keys(JYUTPING_10B_CHECKED).length, 22);
   assert.equal(Object.keys(JYUTPING_10B_CHECKED).filter((k) => k !== "雞肋").length, 21); // 雞肋 is the only two-character term
-  for (const x of [...batch10b(), PROSE.find((y) => y.id === "yu-gong-yi-shan")]) {
+  const used = new Set();
+  for (const x of [...batch10b(), PROSE.find((y) => y.id === "yu-gong-yi-shan"), PROSE.find((y) => y.id === "yue-fei-zhi-shao-nian-shi-dai")]) {
     for (const g of x.glossary) {
       if (g.jyutping === undefined) continue;
       assert.equal(JYUTPING_10B_CHECKED[g.term], g.jyutping, `${x.id}: unchecked jyutping for 「${g.term}」`);
+      used.add(g.term);
     }
   }
+  // all 22 allowed entries are used except 畚 bun2 (allowed, but 愚公移山 names its entry 「箕畚」 → no glossary term 畚)
+  assert.deepEqual([...used].sort(), Object.keys(JYUTPING_10B_CHECKED).filter((k) => k !== "畚").sort());
 });
 
 t("prose 10b: never 「中三」, never claims a passage is 中二 / 中三; 書面語 (no colloquial words; 同 only in ordinary written compounds)", () => {
@@ -552,6 +556,96 @@ t("階段 10b-2: 愚公移山 — 書面語 繁體, never 「中二」 / 「中�
     let rest = s.split("周同").join("");
     for (const ok of okTong) rest = rest.split(ok).join("");
     rest = rest.split("同「").join("");
+    assert.ok(!rest.includes("同"), `「同」 used outside an ordinary compound in 「${s}」`);
+  }
+});
+
+// ---- 階段 10b-2 first batch: 岳飛之少年時代 (原文 = the user's page-by-page copy of the 教育局 Booklet; 出處 Booklet p. 97)
+const YF_ORIGINAL = [
+  "岳飛，字鵬舉，相州湯陰人也。生時，有大禽若鵠，飛鳴室上，因以為名。未彌月，河決內黃，水暴至，母姚氏抱飛坐巨甕中，衝濤乘流而下，及岸，得不死。",
+  "飛少負氣節，沉厚寡言。天資敏悟，強記書傳，尤好《左氏春秋》及孫吳兵法。家貧，拾薪為燭，誦習達旦不寐。生有神力，未冠，能挽弓三百斤。學射於周同。同射三矢，皆中的，以示飛；飛引弓一發，破其筈；再發，又中。同大驚，以所愛良弓贈之。飛由是益自練習，盡得同術。",
+  "未幾，同死，飛悲慟不已。每值朔望，必具酒肉，詣同墓，奠而泣；又引同所贈弓，發三矢，乃酹。父知而義之，撫其背曰：「使汝異日得為時用，其殉國死義乎？」應曰：「惟大人許兒以身報國家，何事不可為！」",
+];
+const YF = () => PROSE.find((y) => y.id === "yue-fei-zhi-shao-nian-shi-dai");
+
+t("階段 10b-2: 岳飛之少年時代 — fields (出處 from the Booklet p. 97), level s2, lines equal the 教育局 Booklet text exactly (15 lines, ≤ 22)", () => {
+  const x = YF();
+  assert.ok(x);
+  assert.equal(x.title, "岳飛之少年時代");
+  assert.equal(x.level, "s2");
+  assert.equal(x.source, "《宋史》、《南渡十將傳》（改寫）");
+  assert.equal(x.dynasty, "改寫自元、宋史籍");
+  assert.equal(x.lines.length, 15);
+  assert.ok(x.lines.length <= 22);
+  assert.equal(x.lines.join(""), YF_ORIGINAL.join(""), "lines differ from the 教育局 text");
+  const text = x.lines.join("");
+  for (const w of ["沉厚寡言", "破其筈", "乃酹", "周同", "彌月", "巨甕", "每值朔望", "其殉國死義乎", "何事不可為"]) assert.ok(text.includes(w), `lines lack ${w}`);
+  for (const l of x.lines) assert.ok(/[。？！，」；]$/.test(l), `line does not end at a 句讀: ${l}`);
+  assert.equal(text.split("」").length - 1, text.split("「").length - 1);
+});
+
+t("階段 10b-2: 岳飛之少年時代 — the seal follows the existing rule and is 「宋史」 (no program change)", () => {
+  // ClassicalProseModule.jsx: sourceAbbrev(source) = (source || "").replace(/[《》]/g, "").slice(0, 2)
+  const sourceAbbrev = (source) => (source || "").replace(/[《》]/g, "").slice(0, 2);
+  assert.equal(sourceAbbrev(YF().source), "宋史");
+  assert.equal(sourceAbbrev(PROSE.find((y) => y.id === "yu-gong-yi-shan").source), "列子");
+});
+
+t("階段 10b-2: 岳飛之少年時代 — glossary (10, 教育局 wording, each term in lines), lineExplanations one-to-one, 粵拼 only the seven printed ones", () => {
+  const x = YF();
+  assert.equal(x.lineExplanations.length, x.lines.length);
+  assert.ok(x.glossary.length >= 6 && x.glossary.length <= 10);
+  assert.deepEqual(x.glossary.map((g) => g.term), ["字", "鵠", "甕", "傳", "冠", "筈", "朔望", "詣", "酹", "義"]);
+  for (const g of x.glossary) assert.ok(x.lines.some((l) => l.includes(g.term)), `${g.term} not in lines`);
+  const got = {};
+  for (const g of x.glossary) if (g.jyutping !== undefined) got[g.term] = g.jyutping;
+  assert.deepEqual(got, { 鵠: "huk6", 甕: "ung3", 傳: "zyun6", 冠: "gun3", 筈: "kut3", 詣: "ngai6", 酹: "laai6" });
+  for (const [k, v] of Object.entries(got)) assert.equal(JYUTPING_10B_CHECKED[k], v);
+  const m = (term) => x.glossary.find((g) => g.term === term).meaning;
+  assert.equal(m("鵠"), "天鵝");
+  assert.equal(m("詣"), "前往");
+  assert.ok(m("字").includes("古人成年（二十歲）後另取的別名"));
+  assert.ok(m("朔望").includes("初一稱「朔」，十五稱「望」"));
+  assert.ok(m("筈").includes("箭尾"));
+  assert.ok(m("酹").includes("把酒灑在地上表示祭奠"));
+});
+
+t("階段 10b-2: 岳飛之少年時代 — 5 questions (3 理解 + 字詞解釋 + 語譯填空), 4 different options, answers over ≥ 3 positions; both new passages spread 2 / 3 / 3 / 2", () => {
+  const x = YF();
+  assert.equal(x.questions.length, 5);
+  assert.ok(x.questions[3].prompt.startsWith("字詞解釋：") && x.questions[4].prompt.startsWith("語譯填空："));
+  for (const q of x.questions) {
+    assert.equal(new Set(q.options).size, 4);
+    assert.ok(Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex <= 3);
+  }
+  assert.ok(new Set(x.questions.map((q) => q.correctIndex)).size >= 3);
+  const n = [0, 0, 0, 0];
+  for (const id of ["yu-gong-yi-shan", "yue-fei-zhi-shao-nian-shi-dai"]) PROSE.find((y) => y.id === id).questions.forEach((q) => n[q.correctIndex]++);
+  assert.deepEqual(n, [2, 3, 3, 2]);
+});
+
+t("階段 10b-2: 岳飛之少年時代 — 背景 = the 教育局 summary + the Booklet's 出處 sentence; must contain 「南宋」; no dynasty or book title beyond 元代 / 南宋 / 《宋史》《南渡十將傳》《岳飛傳》", () => {
+  const b = YF().background;
+  for (const w of ["岳飛是南宋抗金名將，著名民族英雄", "出身貧寒", "自幼聰敏過人", "志向和高尚的節操", "立志以身報國", "改寫自《宋史》及《南渡十將傳》中的《岳飛傳》", "改寫者姓名不詳", "《宋史》由元代脫脫主修", "《南渡十將傳》為南宋章穎所著"]) assert.ok(b.includes(w), `background lacks ${w}`);
+  assert.ok(b.includes("南宋"));
+  assert.ok(!/\d/.test(b));
+  const books = b.match(/《[^》]+》/g) || [];
+  assert.ok(books.every((k) => ["《宋史》", "《南渡十將傳》", "《岳飛傳》"].includes(k)), `unexpected book titles ${books}`);
+  let rest = b;
+  for (const ok of ["《宋史》", "《南渡十將傳》", "《岳飛傳》", "南宋", "元代", "抗金名將"]) rest = rest.split(ok).join("");
+  for (const d of ["先秦", "春秋", "戰國", "秦", "漢", "三國", "晉", "南北朝", "隋", "唐", "宋", "元", "明", "清", "五代", "遼", "金"]) assert.ok(!rest.includes(d), `background mentions another dynasty 「${d}」`);
+});
+
+t("階段 10b-2: 岳飛之少年時代 — 書面語 繁體, never 「中二」 / 「中三」, 「同」 only in ordinary compounds or the name 周同 (the 原文 lines are exempt)", () => {
+  const colloquial = ["呢個", "呢度", "呢啲", "呢次", "咩", "嘅", "咗", "唔", "喺", "哋", "嘢", "啲", "佢", "冇", "乜", "嚟", "點解", "邊個", "而家", "即刻", "嗰", "咁", "好似"];
+  const okTong = ["同學", "同時", "相同", "共同", "同情", "不同", "同一", "同樣", "同鄉", "同窗", "同類", "同宗族"];
+  const x = YF();
+  const all = [x.id, ...x.lines, ...shown10b2(x)].join("");
+  assert.ok(!all.includes("中三") && !all.includes("中二"));
+  for (const s of shown10b2(x)) {
+    for (const w of colloquial) assert.ok(!s.includes(w), `colloquial 「${w}」 in 「${s}」`);
+    let rest = s.split("周同").join("");
+    for (const ok of okTong) rest = rest.split(ok).join("");
     assert.ok(!rest.includes("同"), `「同」 used outside an ordinary compound in 「${s}」`);
   }
 });
