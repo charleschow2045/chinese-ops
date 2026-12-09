@@ -1096,7 +1096,7 @@ correctly since, and lets them specifically re-practice just those.
     inside the review session cleared the mistake — with no console errors
     on any of the three points per module.
 
-## Module 10 details — 文言文選讀 (new module, 35 texts across 4 batches)
+## Module 10 details — 文言文選讀 (new module, 39 texts across 4 batches + 階段 10b / 10b-2; see the later sections)
 - Added after the original 9 modules, following explicit user feedback
   ("修改要求5") that neither `poetryContent.jsx` (poems + a handful of prose
   excerpts folded into Module 1's generated MC-quiz flow) nor
@@ -1260,8 +1260,8 @@ Content-only change (`classicalProseContent.jsx`, `tests/content.test.js`, this 
 - **Verified (Playwright, test mode, 820 and 390):** at 中二 the 文言文選讀 list shows exactly the 8 titles, no 「中二內容陸續加入」 note, no truncated list line; each passage opened (all 原文 lines, 白話, glossary terms / meanings, 粵拼, 背景 present; seal as above; no horizontal overflow, no clipped text, text ≥ 13 px, taps ≥ 44 px); each quiz run with question 2 answered wrong → 「答對了 4 / 5 題」, the chip 「📝 只看錯題 (8)」 appears and 8 ids are stored; a perfect rerun of one passage clears it (8 → 7);
   `chineseOps:v1` never written; the other 7 levelled modules still show the note at 中二; console errors 0. **Hash comparison with master `5ffba8e` (412 screens at 820 / 390: home and the 10 modules' first screens at 小五 / 小六 / 中一, every 小五 / 小六 / 中一 passage's detail and first question, plus the earlier 232-screen suite):** 404 identical; the 8 that differ are all the 文言文選讀 list with the 全部 tab (6 in the new check + the 2 `7-back-to-list` screens of the old suite, which sit on 全部), which now has 8 more rows.
 
-## 階段 10b-2 第一批 — 文言文選讀 +2 篇中二（愚公移山、岳飛之少年時代）(Nov–Dec 2026) — **第一批已審核並已合併**（reviewed by the user and MERGED into master at `4cec321` by fast-forward, Pages run success, 309 tests pass on master；第二批 論四端、大同與小康 **未做**，待用戶要求才開始）
-Scope: only `classicalProseContent.jsx`, `tests/content.test.js` and this file; `ClassicalProseModule.jsx` and every other program file untouched. 文言文選讀 35 → **37 passages: 小五 9 / 小六 9 / 中一 9 / 中二 10**. The second batch (論四端、大同與小康) is **not done** and only comes after this batch is reviewed.
+## 階段 10b-2 第一批 — 文言文選讀 +2 篇中二（愚公移山、岳飛之少年時代）(Nov–Dec 2026) — **第一批已審核並已合併**（reviewed by the user and MERGED into master at `4cec321` by fast-forward, Pages run success, 309 tests pass on master；第二批 論四端、大同與小康 見下一節）
+Scope: only `classicalProseContent.jsx`, `tests/content.test.js` and this file; `ClassicalProseModule.jsx` and every other program file untouched. 文言文選讀 35 → **37 passages: 小五 9 / 小六 9 / 中一 9 / 中二 10**. The second batch (論四端、大同與小康) came after this batch was reviewed — see 階段 10b-2 第二批 below.
 - **原文 rule (same as 10b):** every character and mark follows the user's page-by-page copy of the 教育局 Booklet (KS3_uploadver2); nothing was changed from memory or from the 通行本. A test per passage (`YGYS_ORIGINAL`, `YF_ORIGINAL`) requires `lines.join("")` to equal the pasted paragraphs character for character.
 - **愚公移山 (`yu-gong-yi-shan`, commit `0fc54bc`, reviewed by the user: no change needed):** `source` 《列子．湯問》 (seal 「列子」) · `dynasty` 「戰國」 (same as the existing 兩小兒辯日) · whole text, **16 lines**, 「太形」 (not 太行), 「孀妻」, 「懲山北之塞」, 「雜曰」, 「始齔」, 「夸娥氏」, 「一厝朔東」, 「無隴斷焉」. glossary 10 (仞 懲 曾不能 荷 齔 易 惠 匱 厝 隴斷), 粵拼 only 仞 jan6 · 荷 ho6 · 齔 can3 · 易 jik6 · 匱 gwai6 · 厝 cou3; 背景 only the 教育局 facts; 5 questions, `correctIndex` [1, 0, 3, 2, 1].
 - **岳飛之少年時代 (`yue-fei-zhi-shao-nian-shi-dai`):** whole text, 3 paragraphs, **15 lines** (≤ 22), lines equal the Booklet text (checked by script against the user's pasted text; no difference).
@@ -1277,6 +1277,18 @@ Scope: only `classicalProseContent.jsx`, `tests/content.test.js` and this file; 
 - **「同」 scan:** the new passages' tests (`shown10b2`) check everything a child sees except `lines`; the only relaxation is that the name 「周同」 is removed before the check (白話, glossary meanings). The old 10b scan is unchanged.
 - **Tests:** `content.test.js` 102 → 114 (+6 愚公移山, +6 岳飛: fields / lines / seal / glossary & 粵拼 / questions & the 2 / 3 / 3 / 2 spread / 背景 / 書面語; the count tests are 37 passages, 9 / 9 / 9 / 10; the old 「愚公移山 was not used」 test says it was added; the 粵拼 test covers both passages; no 「中二」 / 「中三」 anywhere in the library). Whole suite 13 files, 309 tests.
 
+## 階段 10b-2 第二批 — 文言文選讀 +2 篇中二（論四端、大同與小康）(Dec 2026) — **待用戶審核（未合併）**
+Scope: only `src/content/classicalProseContent.jsx`, `tests/content.test.js` and this file; `ClassicalProseModule.jsx` and every other program file untouched (list, detail, seal, quiz and 錯題 chip are driven by the data). 文言文選讀 37 → **39 passages: 小五 9 / 小六 9 / 中一 9 / 中二 12**. Developed on `claude/elegant-volta-ihb51l`; not merged. **文言文綜合練習 (9e) is not done** (not part of this batch).
+- **原文 rule (same as 10b / first batch):** `lines` follow the user's page-by-page copy of the 教育局 Booklet character for character; two tests (`LSD_ORIGINAL`, `DTXK_ORIGINAL`) require `lines.join("")` to equal the pasted paragraphs. Nothing from memory or the 通行本.
+- **論四端 (`lun-si-duan`):** `source` 《孟子．公孫丑上》 (seal 「孟子」), `dynasty` 「戰國」, whole excerpt, **12 lines**. glossary 10 (乍 · 怵 · 惻 · 內交 · 要 · 鄉黨 · 惡 · 賊 · 之 · 然 — 教育局 wording; 「然」 is 「燃」's original character). 粵拼 only on single characters printed in the Booklet: 怵 zeot1 · 惻 cak1 · 要 jiu1 · 惡 wu3 (惕 tik1 is allowed but unused, because 「怵惕」 is glossed under 怵). 5 questions (3 理解: 四端↔仁義禮智 配對 · 見孺子將入井的反應「並不是出於」哪個原因 · 「自賊者」所指 — 字詞解釋「賊」 — 語譯填空「苟能充之…」), `correctIndex` [2, 0, 3, 1, 3].
+- **大同與小康 (`da-tong-yu-xiao-kang`):** `source` 《禮記．禮運》 (seal 「禮記」), `dynasty` 「東周後期至秦漢」, **18 lines** (the longest 中二 text; no horizontal overflow at 390, 原文 font 18 px like the others). glossary 10 (蜡 · 與 · 觀 · 喟 · 矜 · 分 · 世及 · 著 · 刑仁 · 在埶者去 — see the file). 粵拼 (Booklet): 蜡 zaa3 · 與 jyu6 · 觀 gun3 · 喟 wai2 · 矜 gwaan1 · 分 fan6 · 著 zyu3. 5 questions (3 理解: 「大同」vs「小康」· 對財貨和力氣的態度 · 為甚麼「謀用是作，而兵由此起」 — 字詞解釋「分」 — 語譯填空「在埶者去」), `correctIndex` [0, 0, 1, 2, 3].
+- **correctIndex:** this batch positions 0 / 1 / 2 / 3 = 3 / 2 / 2 / 3; together with the first batch (2 / 3 / 3 / 2) the four passages are 5 / 5 / 5 / 5 (a test pins both). The correct option is never the single longest in more than 2 of a passage's 5 questions (tested).
+- **JYUTPING_10B_CHECKED now has exactly 34 entries** = the 22 of before + 怵 zeot1 · 惕 tik1 · 惻 cak1 · 要 jiu1 · 惡 wu3 · 與 jyu6 · 蜡 zaa3 · 觀 gun3 · 喟 wai2 · 矜 gwaan1 · 分 fan6 · 著 zyu3. Only single-character terms carry 粵拼; the test fails on any other 粵拼, a changed value, and checks all 34 are used except 惕 and 畚.
+- **背景:** only facts from the 教育局 material, no year digits (a test checks). **「同」 scan:** the new passages are checked by `shown10b2`-style scans over everything except `lines`; the only relaxation is that 「大同」 (the concept) is allowed besides the ordinary compounds (同情 …).
+- **Tests:** `content.test.js` 114 → 123 (count tests: 39 passages, 9 / 9 / 9 / 12, 12 in 中二; per passage fields / lines / seal; glossary terms occur in `lines` or `title`; 粵拼; 教育局 meanings; questions; correctIndex spread; 背景; 書面語 / 「同」). Whole suite 13 files, **318 tests**. Mutation-checked: changing 蜡賓, 在埶者去, 若火之始然, a 粵拼 value and a glossary meaning each made `content.test.js` fail (then reverted).
+- **Verified (Playwright, test mode, 820 and 390; only `chineseOps:test` written, `chineseOps:v1` never):** 中二 list shows 12 rows, no 「中二內容陸續加入」 note; both detail pages show every 原文 line, 白話, glossary with 粵拼, 背景, source and dynasty, seals 「孟子」 / 「禮記」; no overflow, text ≥ 13 px, taps ≥ 44 px; each quiz run (one wrong answer → 「答對了 4 / 5 題」), the chip 「📝 只看錯題 (2)」 appears and a perfect rerun of 論四端 leaves 1; 小五 still shows 9; console errors 0. **List lines:** the two new rows are not truncated at 390 or 820; the only truncated list line is still 岳飛's `source` at 390 (existing, kept by the user's decision).
+- **不肯定 / not written:** every 粵拼 not printed in the Booklet is left out (e.g. 乍, 賊, 喟's alternatives, 埶); no 《孟子》/《禮記》 edition variants are mentioned; the 禮運 passage's authorship / date is not argued (「東周後期至秦漢」 follows the user's instruction).
+
 ## Build status
 - [x] Project scaffold — theme, storage, Home dashboard (see 每日任務 notes for the current layout), hub-and-spoke nav
 - [x] Module 1 — 詩詞學習 (Classical Poetry + 文言文)
@@ -1288,7 +1300,7 @@ Scope: only `classicalProseContent.jsx`, `tests/content.test.js` and this file; 
 - [x] Module 7 — 閱讀理解
 - [x] Module 8 — 修辭手法
 - [x] Module 9 — 標點符號練習
-- [x] Module 10 — 文言文選讀 (35 texts across 4 batches; see Module 10 notes)
+- [x] Module 10 — 文言文選讀 (39 texts: 9 / 9 / 9 / 12 at 小五 / 小六 / 中一 / 中二; see Module 10 notes, 階段 10b, 階段 10b-2)
 
 **All 10 modules are built.** Remaining known gaps (content depth, not
 missing features):
@@ -1304,7 +1316,7 @@ missing features):
 - [ ] Expand reading passage library further beyond the current 50 curated items (34 + 8 中二 from 階段 10c-1 + 8 中二 from 階段 10c-2 — new 理解/語文 question format — see Module 7 REBUILD, 階段 7 C 批, 階段 10c-1 and 階段 10c-2)
 - [ ] Expand rhetoric practice sentences further beyond the current 280 curated items (200 + 80 中二 from 階段 10d)
 - [ ] Expand punctuation practice items further beyond the current 30 curated items
-- [ ] Classical prose library at 37 texts (4 batches + 階段 10b-2's first batch: 9 / 9 / 9 / 10 at 小五 / 小六 / 中一 / 中二; the second batch 論四端、大同與小康 is not done (waiting for the user's request), see 階段 10b-2) — expand
+- [ ] Classical prose library at 39 texts (4 batches + 階段 10b-2's two batches: 9 / 9 / 9 / 12 at 小五 / 小六 / 中一 / 中二; the second batch 論四端、大同與小康 awaits the user's review, see 階段 10b-2 第二批; 文言文綜合練習 (9e) not done) — expand
       further only if the user asks again, per Module 10 notes
 - [ ] Composing arbitrary multi-root Cangjie characters (currently scoped to
       the 24 basic roots + 5 verified compound examples — see Module 3 notes)
@@ -1457,7 +1469,7 @@ Modelled on the sibling `english-ops` (`DailyMissions.jsx` / `BadgesScreen.jsx` 
 Pure-node tests for the logic in `src/Storage.jsx` (backup, daily missions, streak / 保護符, badges,
 notices, 測試模式) and for the content files `rhetoricContent.jsx` / `essayContent.jsx` (`content.test.js`). **Optional dev tooling — the app itself still needs no Node, no build step.**
 - **Run all:** `node tests/run-all.js` (from the repo root; Node 18+; no `npm install`; exit code 0 =
-  all passed). Run one file: `node tests/storage.test.js`. Expected today: 13 files, **309 tests**.
+  all passed). Run one file: `node tests/storage.test.js`. Expected today: 13 files, **318 tests**.
 - **How it works:** `tests/helpers.js` reads `src/Storage.jsx` (plain JS, no JSX) and runs it in a
   `node:vm` sandbox with a stub `window` / `localStorage` / `URLSearchParams`, exactly as the browser
   loads it, then hands back `window.App.Storage`. `loadStorage({ initial, search })` pre-fills
@@ -1477,7 +1489,7 @@ notices, 測試模式) and for the content files `rhetoricContent.jsx` / `essayC
   `idiom-quiz.test.js` (16 — 階段 9b-1 (+1 in 階段 10f review: the approved 中二 synonym groups are present, 102 groups / 306 covered idioms): runs `src/idiomQuiz.jsx` (+ `quizPlan.jsx`) thousands of times and checks one defensible answer per question, the synonym groups, story fallback, 是非題 balance and 成語稱號 compatibility; see "階段 9b") ·
   `poetry-quiz.test.js` (28 — 階段 10g second batch adds 1 test (木蘭詩 repeated line) and its review 6 more (填空 never blanks a repeated line ×2, quotation marks ×3, 朝代 border 南北朝 — see "階段 10g 第二批"); 階段 10g first batch adds the 中二 pool to the session / level checks and one 練習錯題-on-中二 test, and its review adds 5 tests: 佚名 ×3, 朝代 borders, 體裁標籤; 階段 9b-2: runs `src/poetryQuiz.jsx` thousands of times; real library + small synthetic libraries for cases the library does not contain yet — a line in two poems, no annotations, < 4 dynasties; see "階段 9b") ·
   `rhetoric-quiz.test.js` (15 — 階段 9a: runs `src/rhetoricQuiz.jsx` thousands of times with a seeded `Math.random` and checks every question has one defensible answer; see "階段 9a") ·
-  `content.test.js` (114 — 階段 10b-2 adds 12 文言文選讀 tests (愚公移山 and 岳飛之少年時代; see "階段 10b-2"); 階段 10g second batch adds 3 詩詞 tests (the 3 new poems: exact 教育局 Booklet lines, pinyin, annotations / background) and its review 2 more (譯文 / 「還」 hái, the 12-poem 戰爭詩詞 list); 階段 10g first batch adds 8 詩詞 tests (7 中二 poems, incl. the 教育局 PDF / Booklet wording); 階段 10f adds 7 成語 tests; rhetoric (incl. the 80 中二 sentences of 階段 10d), essay (incl. the 48 中二 sentences of 階段 10e), 文言文選讀 (incl. the 8 中二 passages of 階段 10b), 閱讀理解 (incl. the 16 中二 passages of 階段 10c-1 / 10c-2), 成語 and 歷史故事 content; it loads the content files in a `node:vm` sandbox, so a
+  `content.test.js` (123 — 階段 10b-2 第二批 adds 9 文言文選讀 tests (論四端 and 大同與小康; see "階段 10b-2 第二批"); 階段 10b-2 first batch adds 12 文言文選讀 tests (愚公移山 and 岳飛之少年時代; see "階段 10b-2"); 階段 10g second batch adds 3 詩詞 tests (the 3 new poems: exact 教育局 Booklet lines, pinyin, annotations / background) and its review 2 more (譯文 / 「還」 hái, the 12-poem 戰爭詩詞 list); 階段 10g first batch adds 8 詩詞 tests (7 中二 poems, incl. the 教育局 PDF / Booklet wording); 階段 10f adds 7 成語 tests; rhetoric (incl. the 80 中二 sentences of 階段 10d), essay (incl. the 48 中二 sentences of 階段 10e), 文言文選讀 (incl. the 8 中二 passages of 階段 10b), 閱讀理解 (incl. the 16 中二 passages of 階段 10c-1 / 10c-2), 成語 and 歷史故事 content; it loads the content files in a `node:vm` sandbox, so a
   broken `keyPhrase`, an unknown `device`, a duplicate id / sentence, a glossary term that is not in the lines, a passage that does not
   have exactly 5 questions with 4 different options, a reading passage whose vocab term / 「第 N 段」 does not fit, an idiom whose origin / clue names itself, a duplicate idiom or id, or a wrong count fails the run).
 - **When to run:** before pushing any change to `Storage.jsx` (or to anything it depends on). When you

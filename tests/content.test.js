@@ -258,12 +258,12 @@ t("essay: no duplicate sentences, keyPhrases or scenarios (they are quiz options
 });
 
 // ---------------------------------------------------------------- 文言文選讀
-t("prose: 37 passages (階段 10b-2 first batch: 愚公移山 and 岳飛之少年時代), unique ids, 9 / 9 / 9 / 10 of 小五 / 小六 / 中一 / 中二, level only p5 / p6 / s1 / s2", () => {
-  assert.equal(PROSE.length, 37);
+t("prose: 39 passages (階段 10b-2: 愚公移山, 岳飛之少年時代, 論四端, 大同與小康), unique ids, 9 / 9 / 9 / 12 of 小五 / 小六 / 中一 / 中二, level only p5 / p6 / s1 / s2", () => {
+  assert.equal(PROSE.length, 39);
   assert.deepEqual(dups(PROSE.map((x) => x.id)), []);
   for (const x of PROSE) assert.ok(LEVELS.includes(x.level), `${x.id}: level ${x.level}`);
   const n = countBy(PROSE, (x) => x.level);
-  assert.deepEqual([n.p5, n.p6, n.s1, n.s2], [9, 9, 9, 10]);
+  assert.deepEqual([n.p5, n.p6, n.s1, n.s2], [9, 9, 9, 12]);
 });
 
 // 階段 10b: 文言文選讀 is the only module that has content at every level (the other modules still have none at s2, see FILLED_LEVELS)
@@ -330,18 +330,21 @@ const batch10b = () => PROSE_10B.map((id) => PROSE.find((x) => x.id === id));
 // every string a child sees besides the 原文 itself (lines are classical text and may contain 同 / 邪 …)
 const shown10b = (x) => [x.title, x.source, x.dynasty, x.background, ...x.lineExplanations, ...x.glossary.flatMap((g) => [g.term, g.meaning]), ...x.questions.flatMap((q) => [q.prompt, ...q.options])];
 // the only 粵拼 that was checked against a dictionary page for this batch (see CLAUDE.md, 階段 10b); everything else is left out on purpose
-// 階段 10b-2 adds the 14 that the 教育局 Booklet prints itself (粵 …) next to the 註釋: 愚公移山 仞 荷 畚 齔 易 匱 厝, 岳飛之少年時代 鵠 甕 傳 冠 筈 詣 酹. Exactly 8 + 14 = 22, nothing else may carry 粵拼.
+// 階段 10b-2 adds the 14 that the 教育局 Booklet prints itself (粵 …) next to the 註釋: 愚公移山 仞 荷 畚 齔 易 匱 厝, 岳飛之少年時代 鵠 甕 傳 冠 筈 詣 酹;
+// the second batch adds 12 more printed in the Booklet: 論四端 怵 惕 惻 要 惡, 大同與小康 與 蜡 觀 喟 矜 分 著. Exactly 8 + 14 + 12 = 34, nothing else may carry 粵拼.
+// The table is an ALLOWED set: an entry may be unused (畚 and 惕 are allowed but no glossary term carries them).
 const JYUTPING_10B_CHECKED = {
   泯: "man5", 蔽: "bai3", 謗: "bong3", 柑: "gam1", 庖: "paau4", 雞肋: "gai1 laak6", 噬: "sai6", 噪: "cou3",
   仞: "jan6", 荷: "ho6", 畚: "bun2", 齔: "can3", 易: "jik6", 匱: "gwai6", 厝: "cou3",
   鵠: "huk6", 甕: "ung3", 傳: "zyun6", 冠: "gun3", 筈: "kut3", 詣: "ngai6", 酹: "laai6",
+  怵: "zeot1", 惕: "tik1", 惻: "cak1", 要: "jiu1", 惡: "wu3", 與: "jyu6", 蜡: "zaa3", 觀: "gun3", 喟: "wai2", 矜: "gwaan1", 分: "fan6", 著: "zyu3",
 };
 
 t("prose 10b: the 8 passages exist, are all level s2 and spread their correct answers (10 per position, at least 3 positions each)", () => {
   const batch = batch10b();
   batch.forEach((x, i) => assert.ok(x, `missing ${PROSE_10B[i]}`));
   assert.ok(batch.every((x) => x.level === "s2"));
-  assert.equal(PROSE.filter((x) => x.level === "s2").length, 10); // the 8 of 10b + 愚公移山 + 岳飛之少年時代 (階段 10b-2)
+  assert.equal(PROSE.filter((x) => x.level === "s2").length, 12); // the 8 of 10b + 愚公移山 + 岳飛之少年時代 + 論四端 + 大同與小康 (階段 10b-2)
   const n = [0, 0, 0, 0];
   for (const x of batch) {
     const idx = x.questions.map((q) => q.correctIndex);
@@ -364,19 +367,21 @@ t("prose 10b: a 節錄 title says so in the 背景; the 楊修之死 background 
   assert.ok(/^《三國演義》/.test(yx.source));
 });
 
-t("prose 10b: no 粵拼 except the ones checked against a dictionary page (the 8 of 10b + the 14 printed in the 教育局 Booklet = exactly 22 allowed)", () => {
-  assert.equal(Object.keys(JYUTPING_10B_CHECKED).length, 22);
-  assert.equal(Object.keys(JYUTPING_10B_CHECKED).filter((k) => k !== "雞肋").length, 21); // 雞肋 is the only two-character term
+t("prose 10b: no 粵拼 except the allowed ones (the 8 of 10b + the 14 + 12 printed in the 教育局 Booklet = exactly 34 allowed); unused allowed entries are exactly 畚 and 惕", () => {
+  assert.equal(Object.keys(JYUTPING_10B_CHECKED).length, 34);
+  assert.equal(Object.keys(JYUTPING_10B_CHECKED).filter((k) => k !== "雞肋").length, 33); // 雞肋 is the only two-character term
   const used = new Set();
-  for (const x of [...batch10b(), PROSE.find((y) => y.id === "yu-gong-yi-shan"), PROSE.find((y) => y.id === "yue-fei-zhi-shao-nian-shi-dai")]) {
+  const ids = ["yu-gong-yi-shan", "yue-fei-zhi-shao-nian-shi-dai", "lun-si-duan", "da-tong-yu-xiao-kang"];
+  for (const x of [...batch10b(), ...ids.map((id) => PROSE.find((y) => y.id === id))]) {
     for (const g of x.glossary) {
       if (g.jyutping === undefined) continue;
       assert.equal(JYUTPING_10B_CHECKED[g.term], g.jyutping, `${x.id}: unchecked jyutping for 「${g.term}」`);
       used.add(g.term);
     }
   }
-  // all 22 allowed entries are used except 畚 bun2 (allowed, but 愚公移山 names its entry 「箕畚」 → no glossary term 畚)
-  assert.deepEqual([...used].sort(), Object.keys(JYUTPING_10B_CHECKED).filter((k) => k !== "畚").sort());
+  // only allowed entries are used; the ones that are allowed but not used are exactly 畚 (愚公移山 names its entry 「箕畚」) and 惕 (論四端 glosses 「怵惕」 under the term 「怵」)
+  const unused = Object.keys(JYUTPING_10B_CHECKED).filter((k) => !used.has(k)).sort();
+  assert.deepEqual(unused, ["惕", "畚"]);
 });
 
 t("prose 10b: never 「中三」, never claims a passage is 中二 / 中三; 書面語 (no colloquial words; 同 only in ordinary written compounds)", () => {
@@ -647,6 +652,168 @@ t("階段 10b-2: 岳飛之少年時代 — 書面語 繁體, never 「中二」 
     let rest = s.split("周同").join("");
     for (const ok of okTong) rest = rest.split(ok).join("");
     assert.ok(!rest.includes("同"), `「同」 used outside an ordinary compound in 「${s}」`);
+  }
+});
+
+// ---- 階段 10b-2 second batch: 論四端 and 大同與小康 (原文 = the user's page-by-page copy of the 教育局 Booklet KS3_uploadver2, every character and mark as printed)
+const LSD_ORIGINAL = "孟子曰：「人皆有不忍人之心。先王有不忍人之心，斯有不忍人之政矣。以不忍人之心，行不忍人之政，治天下可運之掌上。所以謂人皆有不忍人之心者，今人乍見孺子將入於井，皆有怵惕惻隱之心——非所以內交於孺子之父母也，非所以要譽於鄉黨朋友也，非惡其聲而然也。由是觀之，無惻隱之心，非人也；無羞惡之心，非人也；無辭讓之心，非人也；無是非之心，非人也。惻隱之心，仁之端也；羞惡之心，義之端也；辭讓之心，禮之端也；是非之心，智之端也。人之有是四端也，猶其有四體也。有是四端而自謂不能者，自賊者也；謂其君不能者，賊其君者也。凡有四端於我者，知皆擴而充之矣，若火之始然，泉之始達。苟能充之，足以保四海；苟不充之，不足以事父母。」";
+const DTXK_ORIGINAL = [
+  "昔者，仲尼與於蜡賓，事畢，出遊於觀之上，喟然而歎。仲尼之歎，蓋歎魯也。",
+  "言偃在側，曰：「君子何歎？」",
+  "孔子曰：「大道之行也，與三代之英，丘未之逮也，而有志焉。大道之行也，天下為公。選賢與能，講信修睦。故人不獨親其親，不獨子其子；使老有所終，壯有所用，幼有所長，矜、寡、孤、獨、廢、疾者皆有所養；男有分，女有歸。貨，惡其棄於地也，不必藏於己；力，惡其不出於身也，不必為己。是故謀閉而不興，盜竊亂賊而不作，故外戶而不閉。是謂『大同』。」",
+  "「今大道既隱，天下為家。各親其親，各子其子；貨力為己；大人世及以為禮；城郭溝池以為固；禮義以為紀——以正君臣，以篤父子，以睦兄弟，以和夫婦；以設制度，以立田里；以賢勇知，以功為己。故謀用是作，而兵由此起。禹、湯、文、武、成王、周公，由此其選也。此六君子者，未有不謹於禮者也。以著其義，以考其信，著有過，刑仁講讓，示民有常。如有不由此者，在埶者去，眾以為殃。是謂『小康』。」"
+];
+const LSD = () => PROSE.find((y) => y.id === "lun-si-duan");
+const DTXK = () => PROSE.find((y) => y.id === "da-tong-yu-xiao-kang");
+// 「大同」 is an ordinary word (the title itself); the only relaxation of the 「同」 scan for these two passages
+const OK_TONG_10B2B = ["同學", "同時", "相同", "共同", "同情", "不同", "同一", "同樣", "同鄉", "同窗", "同類", "同宗族", "大同"];
+const SEGMENTS_OK = (x) => x.lines.every((l) => /[。？！，」；：—]$/.test(l));
+
+t("階段 10b-2 第二批: 論四端 — fields (戰國; seal 「孟子」), lines equal the 教育局 Booklet text exactly (12 lines, ≤ 24), settled wording present", () => {
+  const x = LSD();
+  assert.ok(x);
+  assert.equal(x.title, "論四端");
+  assert.equal(x.source, "《孟子．公孫丑上》");
+  assert.equal(x.dynasty, "戰國");
+  assert.equal(x.level, "s2");
+  assert.equal(x.lines.length, 12);
+  assert.ok(x.lines.length <= 24);
+  assert.equal(x.lines.join(""), LSD_ORIGINAL, "lines differ from the 教育局 text");
+  const text = x.lines.join("");
+  for (const w of ["怵惕惻隱之心——非所以內交", "若火之始然", "苟不充之，不足以事父母"]) assert.ok(text.includes(w), `lines lack ${w}`);
+  assert.ok(!text.includes("若火之始燃"), "「然」 must not be changed to 「燃」");
+  assert.ok(SEGMENTS_OK(x), "a line does not end at a 句讀");
+  assert.equal(text.split("」").length - 1, text.split("「").length - 1, "quotation marks are balanced");
+  const sourceAbbrev = (source) => (source || "").replace(/[《》]/g, "").slice(0, 2);
+  assert.equal(sourceAbbrev(x.source), "孟子");
+});
+
+t("階段 10b-2 第二批: 大同與小康 — fields (《禮記．禮運》, 東周後期至秦漢; seal 「禮記」), lines equal the 教育局 Booklet text exactly (18 lines, ≤ 34), settled wording present", () => {
+  const x = DTXK();
+  assert.ok(x);
+  assert.equal(x.title, "大同與小康");
+  assert.equal(x.source, "《禮記．禮運》");
+  assert.equal(x.dynasty, "東周後期至秦漢"); // no earlier 《禮記》 entry exists, so the Booklet's own range is used
+  assert.equal(x.level, "s2");
+  assert.equal(x.lines.length, 18);
+  assert.ok(x.lines.length <= 34);
+  assert.equal(x.lines.join(""), DTXK_ORIGINAL.join(""), "lines differ from the 教育局 text");
+  const text = x.lines.join("");
+  for (const w of ["蜡賓", "矜、寡、孤、獨、廢、疾者", "男有分，女有歸", "以賢勇知", "以篤父子", "刑仁講讓", "在埶者去", "是謂『大同』", "是謂『小康』"]) assert.ok(text.includes(w), `lines lack ${w}`);
+  for (const w of ["蠟賓", "在勢者去"]) assert.ok(!text.includes(w), `lines must not contain ${w}`);
+  assert.ok(SEGMENTS_OK(x), "a line does not end at a 句讀");
+  assert.equal(text.split("」").length - 1, text.split("「").length - 1, "quotation marks are balanced");
+  assert.equal(text.split("『").length - 1, 2);
+  assert.equal(text.split("』").length - 1, 2);
+  const sourceAbbrev = (source) => (source || "").replace(/[《》]/g, "").slice(0, 2);
+  assert.equal(sourceAbbrev(x.source), "禮記");
+});
+
+t("階段 10b-2 第二批: glossary (6–10 items, each term in lines or title), lineExplanations one-to-one, no two terms of a passage share a two-character word", () => {
+  for (const x of [LSD(), DTXK()]) {
+    assert.equal(x.lineExplanations.length, x.lines.length);
+    assert.ok(x.glossary.length >= 6 && x.glossary.length <= 10, `${x.id}: ${x.glossary.length} glossary entries`);
+    for (const g of x.glossary) assert.ok(x.lines.some((l) => l.includes(g.term)) || x.title.includes(g.term), `${x.id}: ${g.term} not in lines`);
+    const pairs = new Map();
+    for (const g of x.glossary) for (let i = 0; i + 1 < g.term.length; i++) {
+      const p = g.term.slice(i, i + 2);
+      assert.ok(!pairs.has(p) || pairs.get(p) === g.term, `${x.id}: terms 「${pairs.get(p)}」 and 「${g.term}」 share 「${p}」`);
+      pairs.set(p, g.term);
+    }
+  }
+  assert.deepEqual(LSD().glossary.map((g) => g.term), ["乍", "怵", "惻", "內交", "要", "鄉黨", "惡", "賊", "之", "然"]);
+  assert.deepEqual(DTXK().glossary.map((g) => g.term), ["蜡", "與", "觀", "喟", "矜", "分", "世及", "著", "刑仁", "在埶者去"]);
+});
+
+t("階段 10b-2 第二批: 粵拼 only on single-character terms and only the ones printed in the 教育局 Booklet (論四端 怵 惻 要 惡; 大同與小康 蜡 與 觀 喟 矜 分 著)", () => {
+  const got = (x) => Object.fromEntries(x.glossary.filter((g) => g.jyutping !== undefined).map((g) => [g.term, g.jyutping]));
+  assert.deepEqual(got(LSD()), { 怵: "zeot1", 惻: "cak1", 要: "jiu1", 惡: "wu3" });
+  assert.deepEqual(got(DTXK()), { 蜡: "zaa3", 與: "jyu6", 觀: "gun3", 喟: "wai2", 矜: "gwaan1", 分: "fan6", 著: "zyu3" });
+  for (const x of [LSD(), DTXK()]) for (const g of x.glossary) if (g.jyutping !== undefined) {
+    assert.equal(g.term.length, 1, `${x.id}: 粵拼 on a multi-character term 「${g.term}」`);
+    assert.equal(JYUTPING_10B_CHECKED[g.term], g.jyutping);
+  }
+  // 「喟」 also has wai6 in the Booklet note, but only wai2 is written
+  assert.ok(!JSON.stringify(DTXK().glossary).includes("wai6"));
+});
+
+t("階段 10b-2 第二批: glossary meanings use the 教育局 wording (no own invention)", () => {
+  const m = (x, term) => x.glossary.find((g) => g.term === term).meaning;
+  const a = LSD(), b = DTXK();
+  assert.equal(m(a, "乍"), "突然");
+  assert.equal(m(a, "怵"), "「怵惕」：恐懼、驚怕");
+  assert.equal(m(a, "惻"), "「惻隱」：同情、憐憫");
+  assert.equal(m(a, "內交"), "結交；內，通「納」");
+  assert.equal(m(a, "要"), "「要譽」：求取名譽；要，求");
+  assert.equal(m(a, "鄉黨"), "即鄰里；古時一萬二千五百家為鄉，五百家為黨");
+  assert.ok(m(a, "惡").startsWith("厭惡") && m(a, "惡").includes("小孩的哭聲"));
+  assert.equal(m(a, "賊"), "傷害，作動詞用");
+  assert.ok(m(a, "之").includes("代詞，指前文所述的「四端」"));
+  assert.ok(m(a, "然").includes("「燃」之本字"));
+  assert.ok(m(b, "蜡").includes("古時年終舉行的祭祀叫「蜡」") && m(b, "蜡").includes("陪祭者"));
+  assert.equal(m(b, "與"), "參加（「與於蜡賓」）");
+  assert.equal(m(b, "觀"), "宮門外兩旁的樓台");
+  assert.equal(m(b, "喟"), "歎息聲");
+  assert.equal(m(b, "矜"), "通「鰥」，老而無妻；寡，老而無夫；孤，幼而無父；獨，老而無子");
+  assert.equal(m(b, "分"), "職份、工作");
+  assert.ok(m(b, "世及").includes("大人指天子及諸侯") && m(b, "世及").includes("世襲"));
+  assert.ok(m(b, "著").startsWith("明") && m(b, "著").includes("合宜"));
+  assert.equal(m(b, "刑仁"), "以仁愛為典範；刑，通「型」，作動詞用");
+  assert.equal(m(b, "在埶者去"), "有權位的人也要罷黜；埶，通「勢」，指權位、高職；去，罷免，去職");
+});
+
+t("階段 10b-2 第二批: 5 questions each (3 理解 + 字詞解釋 + 語譯填空), 4 different options, ≥ 3 answer positions; 論四端 asks 四端 ↔ 仁義禮智, 大同與小康 asks 大同 vs 小康", () => {
+  for (const x of [LSD(), DTXK()]) {
+    assert.equal(x.questions.length, 5);
+    assert.ok(x.questions[3].prompt.startsWith("字詞解釋：") && x.questions[4].prompt.startsWith("語譯填空："));
+    for (const q of x.questions) {
+      assert.equal(new Set(q.options).size, 4, q.prompt);
+      assert.ok(q.options.every(nonEmpty));
+      assert.ok(Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex <= 3);
+    }
+    assert.ok(new Set(x.questions.map((q) => q.correctIndex)).size >= 3);
+    // the correct option is not systematically the longest (and not the only one that is clearly longer)
+    const longest = x.questions.filter((q) => { const L = q.options.map((o) => o.length); return L[q.correctIndex] === Math.max(...L) && L.filter((v) => v === Math.max(...L)).length === 1; }).length;
+    assert.ok(longest <= 2, `${x.id}: the correct option is the single longest in ${longest} of 5 questions`);
+  }
+  const a = LSD().questions, b = DTXK().questions;
+  assert.ok(a[0].options[a[0].correctIndex].includes("惻隱之心是仁的開端") && a[0].options[a[0].correctIndex].includes("是非之心是智的開端"));
+  assert.ok(a[0].options.some((o) => o.includes("禮") && o.includes("義")) && a[0].prompt.includes("配對"));
+  assert.equal(a[3].options[a[3].correctIndex], "傷害");
+  assert.ok(a[4].options[a[4].correctIndex].includes("安定天下") && a[4].options[a[4].correctIndex].includes("連侍奉父母也做不到"));
+  assert.ok(b[0].options[b[0].correctIndex].includes("天下為公") && b[0].options[b[0].correctIndex].includes("天下為家"));
+  assert.ok(b[0].options[b[0].correctIndex].indexOf("天下為公") < b[0].options[b[0].correctIndex].indexOf("天下為家"));
+  assert.equal(b[3].options[b[3].correctIndex], "職份、工作");
+  assert.ok(b[4].options[b[4].correctIndex].includes("有權位的人也要罷免"));
+});
+
+t("階段 10b-2 第二批: correctIndex over all four 階段 10b-2 passages (20 questions) = 5 / 5 / 5 / 5; the two new ones 3 / 2 / 2 / 3", () => {
+  const count = (ids) => { const n = [0, 0, 0, 0]; for (const id of ids) PROSE.find((y) => y.id === id).questions.forEach((q) => n[q.correctIndex]++); return n; };
+  assert.deepEqual(count(["lun-si-duan", "da-tong-yu-xiao-kang"]), [3, 2, 2, 3]);
+  assert.deepEqual(count(["yu-gong-yi-shan", "yue-fei-zhi-shao-nian-shi-dai", "lun-si-duan", "da-tong-yu-xiao-kang"]), [5, 5, 5, 5]);
+});
+
+t("階段 10b-2 第二批: 背景 uses only the 教育局 facts (no digit / year, only the named books)", () => {
+  const a = LSD().background, b = DTXK().background;
+  for (const w of ["節錄自《孟子．公孫丑上》，標題為後人所加", "孟子認為人性本善", "「四端說」是孟子性善論的核心部分", "「惻隱之心」「羞惡之心」「辭讓之心」和「是非之心」四種與生俱來的善心", "孟子，名軻，戰國時鄒國人", "亞聖", "孟子長於論辯"]) assert.ok(a.includes(w), `論四端 background lacks ${w}`);
+  for (const w of ["節錄自《禮記》的《禮運》篇，標題乃後人所加", "故稱「禮運」", "孔子對「大同」及「小康」兩種社會的看法", "東周後期至秦漢百餘年間儒者講禮的文章", "《禮記》與《周禮》、《儀禮》合稱「三禮」"]) assert.ok(b.includes(w), `大同與小康 background lacks ${w}`);
+  assert.ok(!/[0-9０-９〇一二三四五六七八九]+年|公元|西元|前\d/.test(a + b));
+  assert.ok(!/\d/.test(a + b), "no digit in a background");
+  assert.ok((a.match(/《[^》]+》/g) || []).every((k) => ["《論四端》", "《孟子．公孫丑上》"].includes(k)));
+  assert.ok((b.match(/《[^》]+》/g) || []).every((k) => ["《大同與小康》", "《禮記》", "《禮運》", "《周禮》", "《儀禮》"].includes(k)));
+});
+
+t("階段 10b-2 第二批: 書面語 繁體, never 「中二」 / 「中三」, 「同」 only in ordinary compounds (the 原文 lines are exempt; 「大同」 is allowed)", () => {
+  const colloquial = ["呢個", "呢度", "呢啲", "呢次", "咩", "嘅", "咗", "唔", "喺", "哋", "嘢", "啲", "佢", "冇", "乜", "嚟", "點解", "邊個", "而家", "即刻", "嗰", "咁", "好似"];
+  for (const x of [LSD(), DTXK()]) {
+    const all = [x.id, ...x.lines, ...shown10b2(x)].join("");
+    assert.ok(!all.includes("中三") && !all.includes("中二"));
+    for (const s of shown10b2(x)) {
+      for (const w of colloquial) assert.ok(!s.includes(w), `colloquial 「${w}」 in 「${s}」`);
+      let rest = s;
+      for (const ok of OK_TONG_10B2B) rest = rest.split(ok).join("");
+      assert.ok(!rest.includes("同"), `「同」 used outside an ordinary compound in 「${s}」`);
+    }
   }
 });
 
