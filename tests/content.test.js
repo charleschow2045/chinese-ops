@@ -817,6 +817,38 @@ t("階段 10b-2 第二批: 書面語 繁體, never 「中二」 / 「中三」, 
   }
 });
 
+t("階段 10b-2 第二批審核後修正: 論四端 Q2 rewritten (correctIndex 0, no 「並非／並不是」), 大同與小康 Q3 / Q5 options, and three 白話 lines", () => {
+  const a = LSD(), b = DTXK();
+  const q2 = a.questions[1];
+  assert.strictEqual(q2.prompt, "孟子認為，人乍見孺子將入於井而產生惻隱之心，是出於下列哪一個原因？");
+  assert.ok(!q2.prompt.includes("並不是") && !q2.prompt.includes("並非"));
+  assert.deepEqual(Array.from(q2.options), ["人本來就有的不忍之心", "想結交孩子的父母", "想在鄉里朋友之間求取名譽", "厭惡孩子的哭聲"]);
+  assert.strictEqual(q2.correctIndex, 0);
+  assert.deepEqual(a.questions.map((q) => q.correctIndex), [2, 0, 3, 1, 3]);
+  assert.deepEqual(b.questions.map((q) => q.correctIndex), [0, 0, 1, 2, 3]);
+  // Q3: the three wrong options no longer use extreme wording; the answer and its position are unchanged
+  const q3 = b.questions[2];
+  assert.deepEqual(Array.from(q3.options), ["因為禮義制度逐漸被人忽略，人們不再重視規矩", "因為天下為家，人人只顧自己的家人和利益，因而爭奪", "因為賢能的人不受君主重用，百姓對君主不滿", "因為城郭溝池修築得過於頻繁，百姓的負擔十分沉重"]);
+  assert.strictEqual(q3.correctIndex, 1);
+  for (const w of ["全部廢除", "任何規矩", "都不被", "非常不滿", "太多", "耗盡"]) assert.ok(!q3.options.some((o) => o.includes(w)), w);
+  // Q5: all four options start with the same words
+  const q5 = b.questions[4];
+  assert.strictEqual(q5.options.length, 4);
+  for (const o of q5.options) assert.ok(o.startsWith("如果有人違反這些規矩"), o);
+  assert.strictEqual(q5.options[3], "如果有人違反這些規矩，有權位的人也要罷免，民眾視他為禍害");
+  assert.strictEqual(q5.correctIndex, 3);
+  // 白話: lineExplanations still parallel to lines
+  assert.strictEqual(b.lineExplanations.length, 18);
+  assert.strictEqual(b.lineExplanations.length, b.lines.length);
+  assert.strictEqual(b.lineExplanations[4], "大道通行的時候，天下是人人共有的。人們選拔賢人，舉用有才能的人，講求誠信，培養和睦。");
+  assert.ok(!b.lineExplanations[4].includes("屬於"));
+  assert.strictEqual(b.lineExplanations[5], "所以人們不只是愛護自己的父母，不只是愛護自己的兒女；");
+  assert.ok(b.lineExplanations[5].includes("愛護自己的父母") && !b.lineExplanations[5].includes("奉養"));
+  assert.strictEqual(b.lineExplanations[17], "如果有人不遵循這些規矩，即使是有權位的人也要被罷免，民眾都把他視為禍害。這樣的社會叫做『小康』。」");
+  // nothing else of the passage's 白話 mentions 奉養 or 屬於天下
+  assert.ok(!b.lineExplanations.join("").includes("屬於天下"));
+});
+
 t("階段 10b-2: no passage of the whole library mentions 「中三」 (and none says 中二 outside its level tag)", () => {
   for (const x of PROSE) {
     const all = JSON.stringify(x);
