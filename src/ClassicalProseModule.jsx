@@ -14,7 +14,8 @@ window.App = window.App || {};
   const { PaperCard, InkButton, Seal, MODULE_ACCENTS, A2, A2BackButton, A2ModuleIcon, useScrollToTop, A2SegControl, LEVEL_FILTERS, A2LevelNotice } = window.App.UI;
   const { itemsForLevel } = window.App.QuizUtils;
   const ACCENT = MODULE_ACCENTS.classicalProse;
-  const { FixedQuizFlow } = window.App.QuizQuestion;
+  const { FixedQuizFlow, QuestionBlock } = window.App.QuizQuestion;
+  const ClassicalProseQuiz = window.App.ClassicalProseQuiz;
   const { CLASSICAL_PROSE_ITEMS, CLASSICAL_PROSE_LEVEL_LABEL } = window.App.Content;
   const { AudioButtons } = window.App;
 
@@ -143,8 +144,127 @@ window.App = window.App || {};
     );
   }
 
-  function ListViewA2({ levelEmpty, filtered, filterLevel, setFilterLevel, mistakes, onlyMistakes, setOnlyMistakes, onBack, openItem }) {
+
+  // ---------------------------------------------------------------------
+  // 綜合練習 (階段 9e). classicalProseQuiz.jsx builds plain question objects; toQuestion turns one into what QuestionBlock draws.
+  // ---------------------------------------------------------------------
+  const headingStyle = { fontSize: 15, fontWeight: 700, color: A2.sub, margin: "0 0 8px" };
+  const askStyle = { fontSize: 16, fontWeight: 700, color: A2.sub, margin: 0 };
+  // the stem (原文 line / 白話) is at least as large as the question text of QuestionBlock (text-xl = 20 px)
+  const stemStyle = { fontSize: 20, lineHeight: 1.8, fontWeight: 700, margin: "0 0 8px" };
+  const KIND_LABEL = {
+    title: "文句猜篇名",
+    vernacular: "白話配原文",
+    word: "字詞解釋",
+    comprehension: "理解題",
+    translation: "語譯填空",
+  };
+  function toQuestion(q) {
+    const head = <p style={headingStyle}>{KIND_LABEL[q.kind]}</p>;
+    let prompt;
+    if (q.kind === "title") {
+      prompt = (
+        <div>
+          {head}
+          <p className="font-serif" style={stemStyle}>{q.line}</p>
+          <p style={askStyle}>{q.ask}</p>
+        </div>
+      );
+    } else if (q.kind === "vernacular") {
+      prompt = (
+        <div>
+          {head}
+          <p className="font-serif" style={{ ...stemStyle, marginBottom: 4 }}>《{q.title}》</p>
+          <p style={{ ...stemStyle, fontFamily: A2.font }}>{q.vernacular}</p>
+          <p style={askStyle}>{q.ask}</p>
+        </div>
+      );
+    } else {
+      prompt = (
+        <div>
+          {head}
+          <p className="font-serif" style={{ ...stemStyle, marginBottom: 4 }}>《{q.title}》</p>
+          <p style={{ margin: 0 }}>{q.prompt}</p>
+        </div>
+      );
+    }
+    return { itemId: q.itemId, kind: q.kind, prompt, options: q.options, correctIndex: q.correctIndex };
+  }
+
+  // A wrong answer puts the passage into the 文言文選讀 錯題本 (passage granularity, like the one-passage flow). A RIGHT answer never takes
+  // it out: one question does not show that the whole passage is understood — only a perfect run of the passage's own questions
+  // (finishQuestions) clears a mistake. So onAnswerItem is called with `false` only (same rule as 階段 9d).
+  function MixedPracticeSession({ pool, onBack, onFinish, onAnswerItem }) {
+    const [questions] = useState(() => ClassicalProseQuiz.buildQuestions(pool, ClassicalProseQuiz.QUESTION_COUNT).map(toQuestion));
+    const [qIndex, setQIndex] = useState(0);
+    const [selected, setSelected] = useState(null);
+    const [correctCount, setCorrectCount] = useState(0);
+    const [done, setDone] = useState(false);
+
+    const q = questions[qIndex];
+    const answered = selected !== null;
+    const isLast = qIndex === questions.length - 1;
+
+    function selectOption(i) {
+      if (answered) return;
+      setSelected(i);
+      if (i === q.correctIndex) setCorrectCount((c) => c + 1);
+      else onAnswerItem(q.itemId, false);
+    }
+
+    function handleNext() {
+      if (isLast) {
+        setDone(true);
+      } else {
+        setQIndex((x) => x + 1);
+        setSelected(null);
+      }
+    }
+
+    if (done) {
+      return (
+        <PaperCard accent={ACCENT} className="text-center">
+          <p className="text-5xl mb-2">🎉</p>
+          <h2 className="text-xl mb-1" style={{ color: A2.ink, fontWeight: 900, fontFamily: A2.font }}>
+            練習完成！
+          </h2>
+          <p className="text-lg font-bold mb-4" style={{ color: A2.accD, fontFamily: A2.font }}>
+            答對了 {correctCount} / {questions.length} 題
+          </p>
+          <InkButton accent={ACCENT} className="w-full" onClick={() => onFinish(correctCount, questions.length)}>
+            完成
+          </InkButton>
+        </PaperCard>
+      );
+    }
+
+    return (
+      <div className="flex flex-col gap-4">
+        <style>{".cp-serif-opts button { font-family: 'Noto Serif TC', serif !important; line-height: 1.7; }"}</style>
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <A2BackButton label="← 返回" onClick={onBack} />
+          <span style={{ color: A2.sub, fontSize: 14, fontWeight: 700, fontFamily: A2.font }}>
+            綜合練習 · 第 {qIndex + 1} / {questions.length} 題
+          </span>
+        </div>
+
+        <PaperCard accent={ACCENT}>
+          <div className={q.kind === "vernacular" ? "cp-serif-opts" : ""}>
+            <QuestionBlock q={q} selected={selected} onSelect={selectOption} accent={ACCENT} />
+          </div>
+          {answered && (
+            <InkButton accent={ACCENT} className="w-full mt-4" onClick={handleNext}>
+              {isLast ? "完成 🎉" : "下一題 →"}
+            </InkButton>
+          )}
+        </PaperCard>
+      </div>
+    );
+  }
+
+  function ListViewA2({ levelEmpty, filtered, filterLevel, setFilterLevel, mistakes, onlyMistakes, setOnlyMistakes, onBack, openItem, poolSize, poolLabel, onStartMixed }) {
     const mistakeCount = (mistakes || []).length;
+    const canMix = ClassicalProseQuiz.canPractice({ length: poolSize });
     return (
       <div className="flex flex-col gap-4" style={{ fontFamily: A2.font }}>
         <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -154,6 +274,21 @@ window.App = window.App || {};
             <h1 style={{ fontSize: 22, fontWeight: 900, color: A2.ink, margin: 0 }}>文言文選讀</h1>
           </div>
         </div>
+
+        <PaperCard>
+          <h2 style={{ ...A2_LABEL, marginBottom: 4 }}>綜合練習</h2>
+          <p style={{ fontSize: 14, color: A2.sub, margin: "0 0 10px", lineHeight: 1.7 }}>
+            由「{poolLabel}」{poolSize} 篇隨機出 {ClassicalProseQuiz.QUESTION_COUNT} 題：文句猜篇名、白話配原文、字詞解釋、理解題和語譯填空。
+          </p>
+          <InkButton accent={ACCENT} className="w-full" disabled={!canMix} onClick={onStartMixed}>
+            開始綜合練習 🎯
+          </InkButton>
+          {!canMix && (
+            <p style={{ fontSize: 14, color: A2.hotInk, margin: "8px 0 0", lineHeight: 1.7 }}>
+              目前程度的篇章少於 {ClassicalProseQuiz.MIN_POOL} 篇，未能進行綜合練習。請選擇其他程度。
+            </p>
+          )}
+        </PaperCard>
 
         <PaperCard>
           <h2 style={{ ...A2_LABEL, marginBottom: 8 }}>程度</h2>
@@ -190,11 +325,12 @@ window.App = window.App || {};
   }
 
   function ClassicalProseModule({ level, mistakes, onBack, onRecordPractice, onAnswerItem }) {
-    const [view, setView] = useState("list"); // list | passage | questions
+    const [view, setView] = useState("list"); // list | passage | questions | mixed
     useScrollToTop(view);
     const [filterLevel, setFilterLevel] = useState(level || "all");
     const [onlyMistakes, setOnlyMistakes] = useState(false);
     const [selectedId, setSelectedId] = useState(null);
+    const [mixedPool, setMixedPool] = useState([]);
 
     // 階段 10: a level with no text at all (中二 for now) shows every level instead, with a one-line note
     const levelView = itemsForLevel(CLASSICAL_PROSE_ITEMS, filterLevel);
@@ -213,6 +349,21 @@ window.App = window.App || {};
       onRecordPractice(correctCount, total);
       onAnswerItem(selectedItem.id, correctCount === total);
       setView("list");
+    }
+
+    // 綜合練習 (階段 9e): the pool is the passages of the chosen level (「只看錯題」 does not narrow it), fixed when the session starts
+    const poolLabel = levelView.empty || filterLevel === "all" ? "全部" : CLASSICAL_PROSE_LEVEL_LABEL[filterLevel];
+    function startMixed() {
+      setMixedPool(levelView.items);
+      setView("mixed");
+    }
+    function finishMixed(correctCount, total) {
+      onRecordPractice(correctCount, total);
+      setView("list");
+    }
+
+    if (view === "mixed") {
+      return <MixedPracticeSession pool={mixedPool} onBack={() => setView("list")} onFinish={finishMixed} onAnswerItem={onAnswerItem} />;
     }
 
     if (view === "passage" && selectedItem) {
@@ -242,6 +393,9 @@ window.App = window.App || {};
         setOnlyMistakes={setOnlyMistakes}
         onBack={onBack}
         openItem={openItem}
+        poolSize={levelView.items.length}
+        poolLabel={poolLabel}
+        onStartMixed={startMixed}
       />
     );
   }
