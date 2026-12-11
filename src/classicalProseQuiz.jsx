@@ -5,7 +5,7 @@
 // A session is 10 questions: 5 kinds x 2, in a random order (dealt by quizPlan.jsx's planKinds, never the same kind twice in a row).
 // Every question is about ONE passage (`itemId`). The passages come from `pool` = the passages of the level chosen on the list screen.
 //   title          文句猜篇名   one whole line of 原文 -> 「這句文言文出自哪一篇？」 options = 4 titles of the pool
-//   vernacular     白話配原文   the 白話 of one line -> 「對應哪一句原文？」 options = 4 whole lines of 原文 (3 of them from other passages)
+//   vernacular     白話配原文   the 白話 of one line -> 「對應哪一句原文？」 options = 4 whole lines of 原文 (the 3 wrong ones from the same passage first)
 //   word           字詞解釋     the passage's own reviewed 「字詞解釋：…」 question (options shuffled again)
 //   comprehension  理解題       one of the passage's own reviewed 理解 questions (random, options shuffled again)
 //   translation    語譯填空     the passage's own reviewed 「語譯填空：…」 / 「語譯：…」 question (options shuffled again)
@@ -19,11 +19,21 @@
 //    passages of the pool (so a pool of at least 4 passages is needed), pairwise different, and none of their consecutive character pairs
 //    occurs in the line. Wrong titles of the same book (《韓非子》, 《世說新語》 …) are preferred.
 //  - vernacular: the line is >= 8 Han characters and has no 6-run in common with another passage (same test as title). The three wrong
-//    lines are lines of OTHER passages of the pool that share no 6-run with any line of the right passage, are different from each other,
-//    and are as long as the right line (+-30 %, relaxed to +-50 % when too few lines fit; the question records which). Quotation marks must
-//    not give the answer away: a right line with 「」 / 『』 always has at least one wrong line with quotation marks, a right line without
-//    never has three; the wrong lines are also chosen to look alike (opens with 「, ends with 」, quotes inside).
-//    Wrong lines that share more characters with the 白話 are preferred, so the right line is not the only one that repeats words of it.
+//    lines come first from the SAME passage (階段 9e review: lines of other passages could be ruled out by the topic alone, and the
+//    《篇名》 is shown above the question), then, only for what is missing, from other passages. A wrong line of the same passage:
+//      a. is not the right line and shares no 6-run with it (nor with another wrong line);
+//      b. is as long as the right line (+-30 %, relaxed to +-50 % when fewer than 3 such lines exist; the question records which);
+//      c. has >= 6 Han characters (so no 「曰：」 / 「善。」);
+//      d. its own 白話 is not too close to the stem 白話: bigram overlap (shared 2-character groups / the smaller group count) < 0.35,
+//         so two options cannot both "fit" the stem (e.g. a repeated pattern 「子又生孫，孫又生子」);
+//      e. the four options are four different texts (never two that differ only in punctuation), and a line that also occurs in another
+//         passage of the library is not used.
+//    Missing lines are filled with lines of OTHER passages of the pool that share no 6-run with any line of the right passage, are
+//    different from each other, >= 6 Han characters, within the same length tolerance, and (the stem shows 《篇名》) carry no 2-character
+//    group of the title / book name that also appears in the stem. Quotation marks must not give the answer away (for the whole option
+//    set): a right line with 「」 / 『』 always has at least one wrong line with quotation marks, a right line without never has three;
+//    the wrong lines are also chosen to look alike (opens with 「, ends with 」, quotes inside). Wrong lines that share more characters
+//    with the 白話 are preferred, so the right line is not the only one that repeats words of it.
 //  - a session asks each passage at most once when the pool has 10 or more passages; with fewer (小五 / 小六 / 中一 have 9) the passages
 //    repeat as little as possible, and two questions about the same passage always have different kinds and are never next to each other.
 // 答錯 -> ClassicalProseModule puts `itemId` into the 文言文選讀 錯題本; a correct answer deliberately never removes it (see 階段 9d).
@@ -39,7 +49,10 @@ window.App = window.App || {};
   const MIN_POOL = 4; // a title / vernacular question needs 3 other passages
   const MIN_HAN = 8; // shortest line used as the stem / the right answer (Han characters)
   const GRAM = 6; // a run this long in common makes two lines "the same" for the purpose of the rules above
+  const MIN_WRONG_HAN = 6; // shortest line offered as a WRONG option (Han characters)
   const TOLERANCES = [0.3, 0.5];
+  const OVERLAP_WEIGHT = 1.5; // score bonus per 2-character group a wrong line shares with the stem 白話 (capped at 6 groups)
+  const MAX_VERN_OVERLAP = 0.35; // rule d: a wrong same-passage line's own 白話 must overlap the stem 白話 by less than this
 
   // ---- text -------------------------------------------------------------------------------------------------------------
   const han = (s) => String(s).replace(/[^㐀-鿿豈-﫿\u{20000}-\u{3ffff}]/gu, "");
@@ -104,10 +117,15 @@ window.App = window.App || {};
         shape: quoteShape(text),
         quoted: hasQuote(text),
         vernacular: (it.lineExplanations || [])[index] || "",
+        vbigrams: grams(han((it.lineExplanations || [])[index] || ""), 2),
       };
     });
     const allGrams = new Set();
     lines.forEach((l) => l.grams.forEach((g) => allGrams.add(g)));
+    // a line that shares a 6-run with another line of its own passage (a repeated phrase) is never a wrong option for that passage
+    lines.forEach((l) => {
+      l.echoed = lines.some((o) => o !== l && intersects(o.grams, l.grams));
+    });
     const byKind = { word: [], comprehension: [], translation: [] };
     (it.questions || []).forEach((q, i) => byKind[classifyQuestion(q)].push(i));
     return { item: it, lines, grams: allGrams, titlePairs: grams(han(it.title), 2), book: bookOf(it.source), byKind };
@@ -154,63 +172,156 @@ window.App = window.App || {};
     return null;
   }
 
+  // rule d: shared 2-character groups / the smaller group count (0 when either 白話 is empty -> treated as "too close")
+  function vernOverlap(a, b) {
+    const m = Math.min(a.size, b.size);
+    return m === 0 ? 1 : countShared(a, b) / m;
+  }
+  // wrong lines must be four different texts, never two that differ only in punctuation, and share no 6-run with each other
+  const clashes = (c, chosen) => chosen.some((x) => x.han === c.han || x.text === c.text || intersects(x.grams, c.grams));
+  // greedy pick of up to `need` lines from a scored list, skipping lines that clash with the already chosen ones
+  function greedy(list, chosen, need) {
+    const out = [];
+    for (const x of list) {
+      if (out.length >= need) break;
+      if (!clashes(x.c, chosen.concat(out.map((y) => y.c)))) out.push(x);
+    }
+    return out;
+  }
+
   function buildVernacular(it, pool, ix) {
     const e = entryOf(ix, it);
     const others = pool.filter((p) => p.id !== it.id);
-    for (const l of shuffle(e.lines.filter((x) => vernLineOk(ix, e, x)))) {
+    // 2-character groups of the title / book name of the right passage: when the stem shows one, no line of another passage may carry it
+    const nameGrams = new Set(e.titlePairs);
+    grams(han(e.book), 2).forEach((g) => nameGrams.add(g));
+    const tryLine = (l) => {
       const stem = grams(han(l.vernacular), 2);
-      for (let step = 0; step < TOLERANCES.length; step++) {
-        const tol = TOLERANCES[step];
-        const seen = new Set([l.text]);
-        const cand = [];
-        others.forEach((p) => {
-          entryOf(ix, p).lines.forEach((c) => {
-            if (seen.has(c.text) || intersects(c.grams, e.grams)) return;
-            if (Math.abs(c.len - l.len) > tol * l.len) return;
-            seen.add(c.text);
-            const mismatch = c.shape.reduce((n, v, i) => n + (v !== l.shape[i] ? 1 : 0), 0);
-            const score =
-              mismatch * 30 + (Math.abs(c.len - l.len) / l.len) * 20 - Math.min(countShared(stem, c.bigrams), 6) * 1.5 + Math.random() * 4;
-            cand.push({ c, p, score });
+      const stemNames = Array.from(nameGrams).filter((g) => stem.has(g));
+      const score = (c) => {
+        const mismatch = c.shape.reduce((n, v, i) => n + (v !== l.shape[i] ? 1 : 0), 0);
+        return mismatch * 30 + (Math.abs(c.len - l.len) / l.len) * 20 - Math.min(countShared(stem, c.bigrams), 6) * OVERLAP_WEIGHT + Math.random() * 4;
+      };
+      // ---- 1. lines of the same passage (rules a-e)
+      const sameAll = e.lines.filter(
+        (c) =>
+          c.index !== l.index &&
+          c.len >= MIN_WRONG_HAN &&
+          !c.echoed &&
+          !intersects(c.grams, l.grams) &&
+          vernOverlap(stem, c.vbigrams) < MAX_VERN_OVERLAP &&
+          uniqueInLibrary(ix, c, it.id)
+      );
+      const sameBy = TOLERANCES.map((tol) =>
+        greedy(
+          sameAll
+            .filter((c) => Math.abs(c.len - l.len) <= tol * l.len)
+            .map((c) => ({ c, score: score(c), same: true }))
+            .sort((x, y) => x.score - y.score),
+          [l],
+          3
+        )
+      );
+      let si = sameBy.findIndex((x) => x.length >= 3);
+      if (si < 0) si = TOLERANCES.length - 1;
+      const same = sameBy[si];
+      const sameTol = TOLERANCES[si];
+      // ---- 2. what is missing comes from other passages
+      let picked = same.slice();
+      let usedTol = sameTol;
+      let pool2 = [];
+      const need = 3 - same.length;
+      if (need > 0) {
+        let filled = false;
+        for (let step = 0; step < TOLERANCES.length && !filled; step++) {
+          const tol = TOLERANCES[step];
+          const seen = new Set([l.text]);
+          const cand = [];
+          others.forEach((p) => {
+            entryOf(ix, p).lines.forEach((c) => {
+              if (seen.has(c.text) || intersects(c.grams, e.grams)) return;
+              if (c.len < MIN_WRONG_HAN || Math.abs(c.len - l.len) > tol * l.len) return;
+              if (stemNames.some((g) => c.bigrams.has(g))) return;
+              seen.add(c.text);
+              cand.push({ c, p, score: score(c), same: false });
+            });
           });
-        });
-        cand.sort((a, b) => a.score - b.score);
-        // prefer three different passages, then fill up
-        const picked = [];
-        const used = new Set();
-        cand.forEach((x) => {
-          if (picked.length < 3 && !used.has(x.p.id)) {
-            picked.push(x);
-            used.add(x.p.id);
+          cand.sort((a, b) => a.score - b.score);
+          const chosen = [l].concat(same.map((x) => x.c));
+          // prefer different passages, then fill up
+          const sup = [];
+          const used = new Set();
+          cand.forEach((x) => {
+            if (sup.length < need && !used.has(x.p.id) && !clashes(x.c, chosen.concat(sup.map((y) => y.c)))) {
+              sup.push(x);
+              used.add(x.p.id);
+            }
+          });
+          cand.forEach((x) => {
+            if (sup.length < need && !sup.includes(x) && !clashes(x.c, chosen.concat(sup.map((y) => y.c)))) sup.push(x);
+          });
+          if (sup.length >= need) {
+            filled = true;
+            picked = same.concat(sup);
+            pool2 = cand;
+            usedTol = Math.max(sameTol, tol);
           }
-        });
-        cand.forEach((x) => {
-          if (picked.length < 3 && !picked.includes(x)) picked.push(x);
-        });
-        if (picked.length < 3) continue;
-        // quotation marks must not single out the right line
-        const wantQuoted = l.quoted;
-        const ok = () => (wantQuoted ? picked.some((x) => x.c.quoted) : picked.some((x) => !x.c.quoted));
-        if (!ok()) {
-          const fix = cand.find((x) => !picked.includes(x) && x.c.quoted === wantQuoted);
-          if (!fix) continue;
-          picked[2] = fix;
         }
-        const options = shuffle([l.text].concat(picked.map((x) => x.c.text)));
-        return {
-          kind: "vernacular",
-          itemId: it.id,
-          title: it.title,
-          ask: "以下白話，對應哪一句原文？",
-          vernacular: l.vernacular,
-          lineIndex: l.index,
-          tolerance: tol,
-          options,
-          correctIndex: options.indexOf(l.text),
-        };
+        if (!filled) return null;
       }
-    }
-    return null;
+      // ---- 3. quotation marks must not single out the right line
+      const wantQuoted = l.quoted;
+      const ok = () => (wantQuoted ? picked.some((x) => x.c.quoted) : picked.some((x) => !x.c.quoted));
+      if (!ok()) {
+        const fixPool = sameAll
+          .filter((c) => Math.abs(c.len - l.len) <= usedTol * l.len)
+          .map((c) => ({ c, score: score(c), same: true }))
+          .sort((x, y) => x.score - y.score)
+          .concat(pool2);
+        let at0 = 2;
+        for (let i = picked.length - 1; i >= 0; i--) {
+          if (!picked[i].same) {
+            at0 = i;
+            break;
+          }
+        }
+        const fix = fixPool.find((x) => !picked.includes(x) && x.c.quoted === wantQuoted && !picked.some((y) => y.c.text === x.c.text) && !clashes(x.c, [l].concat(picked.filter((_, i) => i !== at0).map((y) => y.c))));
+        if (!fix) return null;
+        // replace a line filled in from another passage first, so that the same-passage priority is kept whenever possible
+        picked[at0] = fix;
+      }
+      // the recorded tolerance is the smallest step that covers every offered line
+      let tolerance = TOLERANCES[TOLERANCES.length - 1];
+      for (const tol of TOLERANCES) {
+        if (picked.every((x) => Math.abs(x.c.len - l.len) <= tol * l.len + 1e-9)) {
+          tolerance = tol;
+          break;
+        }
+      }
+      const options = shuffle([l.text].concat(picked.map((x) => x.c.text)));
+      return {
+        kind: "vernacular",
+        itemId: it.id,
+        title: it.title,
+        ask: "以下白話，對應哪一句原文？",
+        vernacular: l.vernacular,
+        lineIndex: l.index,
+        tolerance,
+        samePassage: picked.filter((x) => x.same).length,
+        wrongSharing: picked.filter((x) => countShared(stem, x.c.bigrams) > 0).length,
+        options,
+        correctIndex: options.indexOf(l.text),
+      };
+    };
+    // every possible stem line is built; preferred: (1) the wrong lines come most from the same passage, (2) at least one wrong line shares
+    // a 2-character group with the 白話 (so the right line is not the only one that "matches the words"); random among equals
+    const built = shuffle(e.lines.filter((x) => vernLineOk(ix, e, x)))
+      .map((l) => tryLine(l))
+      .filter(Boolean);
+    if (!built.length) return null;
+    const best = Math.max(...built.map((q) => q.samePassage));
+    const top = built.filter((q) => q.samePassage === best);
+    return top.find((q) => q.wrongSharing > 0) || top[0];
   }
 
   // word / comprehension / translation: the passage's own question, the options shuffled again

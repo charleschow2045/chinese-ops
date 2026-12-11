@@ -212,7 +212,7 @@ t("title: wrong titles of the same book are preferred (全部 pool: a passage wh
 });
 
 // ---- vernacular -----------------------------------------------------------------------------------------------------------
-t("vernacular: the 白話 is the passage's own 白話 of the right line; wrong lines are lines of OTHER passages of the pool, share no 6-run with the right passage, are within +-30 % (or +-50 %, recorded) of its length", () => {
+t("vernacular: the 白話 is the passage's own 白話 of the right line; every wrong line is a line of the same passage or of ANOTHER passage of the pool (階段 9e review: same passage first — see the next tests), shares no 6-run with the right passage's lines it could be mistaken for, is >= 6 Han characters, within +-30 % (or +-50 %, recorded) of its length", () => {
   Object.entries(POOLS).forEach(([lv, pool]) => {
     let n = 0;
     let relaxed = 0;
@@ -231,20 +231,181 @@ t("vernacular: the 白話 is the passage's own 白話 of the right line; wrong l
           assert.ok([0.3, 0.5].includes(q.tolerance));
           if (q.tolerance === 0.5) relaxed++;
           const poolOthers = pool.filter((p) => p.id !== it.id);
+          assert.strictEqual(new Set(q.options.map(han)).size, 4, "four different texts, none differing only in punctuation");
           q.options.forEach((o, i) => {
             if (i === q.correctIndex) return;
-            const owner = poolOthers.find((p) => p.lines.includes(o));
-            assert.ok(owner, "wrong line belongs to another passage of the pool: " + o);
-            assert.ok(!passageHas6(it, o), "wrong line shares a 6-run with the right passage");
-            assert.ok(!it.lines.includes(o));
+            const same = it.lines.includes(o);
+            const other = poolOthers.find((p) => p.lines.includes(o));
+            assert.ok(same || other, "a wrong line belongs to the same passage or to another passage of the pool: " + o);
+            if (!same) assert.ok(!passageHas6(it, o), "a wrong line of another passage shares a 6-run with the right passage");
+            assert.ok(hanLen(o) >= 6, "wrong line shorter than 6 Han characters: " + o);
             const diff = Math.abs(hanLen(o) - hanLen(right)) / hanLen(right);
             assert.ok(diff <= q.tolerance + 1e-9, `length ${hanLen(o)} vs ${hanLen(right)} (tolerance ${q.tolerance})`);
           });
         })
     );
     assert.ok(n >= SESSIONS * 2 - 1, lv + " asked vernacular questions");
-    if (lv === "all") assert.ok(relaxed < n * 0.05, "the 全部 pool seldom needs the +-50 % step");
   });
+});
+
+// ---- 階段 9e review: the wrong lines of 白話配原文 come from the SAME passage first ------------------------------------------------
+const OVERLAP_LIMIT = 0.35;
+const stemOverlap = (a, b) => {
+  const x = ngrams(a, 2);
+  const y = ngrams(b, 2);
+  const m = Math.min(x.size, y.size);
+  return m === 0 ? 1 : [...x].filter((g) => y.has(g)).length / m;
+};
+// the lines of the right passage that may be a wrong option of the stem line `li` (rules a, c, d, e of the review), by length step
+function eligibleSame(it, li, tol) {
+  const right = it.lines[li];
+  const out = [];
+  it.lines.forEach((c, i) => {
+    if (i === li) return;
+    if (hanLen(c) < 6) return;
+    if (it.lines.some((o, j) => j !== i && share(ngrams(o, 6), ngrams(c, 6)))) return; // a, strict: no 6-run with any other line of the passage (the right one included)
+    if (lineSharesOther(it, c)) return; // a line that is also in another passage is never used
+    if (stemOverlap(it.lineExplanations[li], it.lineExplanations[i]) >= OVERLAP_LIMIT) return; // d
+    if (Math.abs(hanLen(c) - hanLen(right)) > tol * hanLen(right)) return; // b
+    out.push(c);
+  });
+  return out;
+}
+
+t("vernacular: every wrong line of the same passage meets rules a-e (not the right line, no 6-run with any line of the passage, >= 6 Han characters, its own 白話 overlaps the stem 白話 by < 0.35, length within the recorded tolerance, four different texts); a wrong line of another passage meets the old rules and carries no title / book 2-character group that the stem shows", () => {
+  let same = 0;
+  let others = 0;
+  let nameStems = 0;
+  Object.values(POOLS).forEach((pool) =>
+    sessions(pool, SESSIONS).forEach((qs) =>
+      qs
+        .filter((q) => q.kind === "vernacular")
+        .forEach((q) => {
+          const it = byId[q.itemId];
+          const li = it.lines.indexOf(q.options[q.correctIndex]);
+          assert.strictEqual(li, q.lineIndex);
+          const nameGrams = new Set([...ngrams(it.title, 2), ...ngrams((it.source.match(/《([^．》]*)/) || [, it.source])[1], 2)]);
+          const stemG = ngrams(q.vernacular, 2);
+          const stemNames = [...nameGrams].filter((g) => stemG.has(g));
+          if (stemNames.length) nameStems++;
+          q.options.forEach((o, i) => {
+            if (i === q.correctIndex) return;
+            const oi = it.lines.indexOf(o);
+            if (oi >= 0) {
+              same++;
+              assert.notStrictEqual(oi, li, "a wrong line is never the right line");
+              assert.ok(hanLen(o) >= 6, "≥ 6 Han characters: " + o);
+              assert.ok(!share(ngrams(o, 6), ngrams(it.lines[li], 6)), "no 6-run with the right line");
+              it.lines.forEach((l2, j) => {
+                if (j !== oi) assert.ok(!share(ngrams(o, 6), ngrams(l2, 6)), "no 6-run with any other line of the passage: " + o);
+              });
+              assert.ok(!lineSharesOther(it, o), "not a line of another passage as well");
+              assert.ok(
+                stemOverlap(it.lineExplanations[li], it.lineExplanations[oi]) < OVERLAP_LIMIT,
+                `the 白話 of the wrong line is too close to the stem: ${it.lineExplanations[oi]} / ${q.vernacular}`
+              );
+              assert.ok(Math.abs(hanLen(o) - hanLen(it.lines[li])) <= q.tolerance * hanLen(it.lines[li]) + 1e-9);
+            } else {
+              others++;
+              const og = ngrams(o, 2);
+              stemNames.forEach((g) => assert.ok(!og.has(g), `a line of another passage carries the name 「${g}」 that the stem shows: ${o}`));
+            }
+          });
+        })
+    )
+  );
+  assert.ok(same > 1000 && others > 100 && nameStems > 100, `both kinds of wrong line occurred (${same} same, ${others} other, ${nameStems} stems with a name)`);
+});
+
+t("vernacular: same passage first — whenever the passage has >= 3 eligible other lines (at the +-30 % step, else at +-50 %) all three wrong lines are from it; with fewer, all of them are used and only the rest comes from other passages (checked for every real passage and every stem line it can get, 全部 pool)", () => {
+  const seenStem = new Set();
+  let full = 0;
+  let partial = 0;
+  let mixedExact = 0;
+  for (let r = 0; r < 200; r++) {
+    Q.buildQuestions(ITEMS, 10).forEach((q) => {
+      if (q.kind !== "vernacular") return;
+      const it = byId[q.itemId];
+      const li = q.lineIndex;
+      seenStem.add(it.id + "|" + li);
+      const n3 = eligibleSame(it, li, 0.3).length;
+      const n5 = eligibleSame(it, li, 0.5).length;
+      if (n3 >= 3) {
+        assert.strictEqual(q.samePassage, 3, `${it.id} line ${li}: ≥ 3 eligible lines at ±30 %`);
+        assert.strictEqual(q.tolerance, 0.3);
+        full++;
+      } else if (n5 >= 3) {
+        assert.strictEqual(q.samePassage, 3, `${it.id} line ${li}: ≥ 3 eligible lines at ±50 %`);
+        full++;
+      } else {
+        assert.strictEqual(q.samePassage, n5, `${it.id} line ${li}: all ${n5} eligible lines are used`);
+        partial++;
+        if (n5 > 0) mixedExact++;
+      }
+    });
+  }
+  // every real passage gets its same-passage lines in every question that can have them (also when asked in the 小五 / 小六 / 中一 / 中二 pools)
+  Object.values(POOLS).forEach((pool) =>
+    sessions(pool, 100).forEach((qs) =>
+      qs
+        .filter((q) => q.kind === "vernacular")
+        .forEach((q) => {
+          const it = byId[q.itemId];
+          const n5 = eligibleSame(it, q.lineIndex, 0.5).length;
+          assert.strictEqual(q.samePassage, Math.min(3, n5), `${it.id} line ${q.lineIndex}`);
+        })
+    )
+  );
+  assert.ok(full > 100 && partial > 20 && mixedExact > 5, `all situations occurred (${full} full, ${partial} partial, ${mixedExact} partial with ≥ 1 same line)`);
+  assert.ok(seenStem.size > 60, "many different stem lines were drawn");
+});
+
+t("vernacular: the right line is not the only option that shares a 2-character group with the 白話 (measured as the review did: Han text, 2-character groups, the stem = q.vernacular) — at most 30 % of the vernacular questions, in every level", () => {
+  Object.entries(POOLS).forEach(([lv, pool]) => {
+    let n = 0;
+    let only = 0;
+    sessions(pool, 600).forEach((qs) =>
+      qs
+        .filter((q) => q.kind === "vernacular")
+        .forEach((q) => {
+          n++;
+          const stem = ngrams(q.vernacular, 2);
+          const sh = q.options.map((o) => [...ngrams(o, 2)].filter((g) => stem.has(g)).length);
+          if (sh[q.correctIndex] > 0 && sh.every((x, i) => i === q.correctIndex || x === 0)) only++;
+        })
+    );
+    assert.ok(n >= 1000, lv + " vernacular questions " + n);
+    assert.ok(only / n <= 0.3, `${lv}: the right line is the only overlapping option in ${((only / n) * 100).toFixed(1)} % (limit 30 %)`);
+  });
+});
+
+t("vernacular (階段 9e review, rules a and c; the real library has no such lines, so a patched clone is used): a line that repeats a 6-run of another line of its passage, and a line shorter than 6 Han characters, are never wrong options of that passage", () => {
+  const lib = JSON.parse(JSON.stringify(ITEMS));
+  const pool = lib.filter((i) => i.level === "p5");
+  const A = pool[0];
+  const L = A.lines.slice().sort((x, y) => hanLen(y) - hanLen(x))[0];
+  const echo = L + "也。"; // shares a 6-run with L, and is not a line of any other passage
+  const short = "王曰：善哉矣。"; // 5 Han characters
+  assert.ok(hanLen(short) === 5 && hanLen(echo) >= 8);
+  A.lines.push(echo, short);
+  A.lineExplanations.push("另一句的說明，與其他各行完全不同。", "他說好極了。");
+  let asked = 0;
+  for (let i = 0; i < 500; i++) {
+    Q.buildQuestions(pool, 10, lib).forEach((q) => {
+      if (q.kind !== "vernacular" || q.itemId !== A.id) return;
+      asked++;
+      const right = q.options[q.correctIndex];
+      assert.notStrictEqual(right, short, "a short line is never a stem");
+      q.options.forEach((o, k) => {
+        if (k === q.correctIndex) return;
+        assert.notStrictEqual(o, short, "a line shorter than 6 Han characters is never a wrong option");
+        if (A.lines.includes(o)) assert.ok(!share(ngrams(o, 6), ngrams(right, 6)), "a wrong line never repeats a 6-run of the right line: " + o);
+        if (right === L) assert.notStrictEqual(o, echo, "the echo of the right line is never a wrong option");
+        if (right === echo) assert.notStrictEqual(o, L);
+      });
+    });
+  }
+  assert.ok(asked > 100, "questions about the patched passage were asked (" + asked + ")");
 });
 
 t("vernacular: quotation marks never single out the right line (right line quoted -> >= 1 wrong line quoted; right line unquoted -> not all 3 wrong lines quoted)", () => {
