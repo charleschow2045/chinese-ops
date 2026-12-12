@@ -3,16 +3,19 @@
 // runtime), since each story's facts are unique. Flow: list (tabbed by
 // 類別) -> read the story -> answer that story's own questions -> completion
 // summary. The list also offers a 綜合練習 (階段 9d): 15 generated questions of five
-// kinds over all stories, built by historyQuiz.jsx.
+// kinds over the stories of a chosen 程度 (階段 9f), built by historyQuiz.jsx. NOTE: a story's `level` is kept in the data only as a rough
+// difficulty hint — it is NOT an official 教育局 grading — and it is used here solely to narrow the 綜合練習 pool. The list's own filter
+// stays hidden and no screen says that a story "belongs to" a level.
 window.App = window.App || {};
 
 (function () {
   const { useState } = React;
-  const { PaperCard, InkButton, INK, MODULE_ACCENTS, A2, A2BackButton, MODULE_ICONS, useScrollToTop, A2Section, A2Header } = window.App.UI;
+  const { PaperCard, InkButton, INK, MODULE_ACCENTS, A2, A2BackButton, MODULE_ICONS, useScrollToTop, A2Section, A2Header, A2SegControl, LEVEL_FILTERS, A2LevelNotice } = window.App.UI;
+  const { itemsForLevel } = window.App.QuizUtils;
   const ACCENT = MODULE_ACCENTS.history;
   const { FixedQuizFlow, QuestionBlock } = window.App.QuizQuestion;
   const HistoryQuiz = window.App.HistoryQuiz;
-  const { HISTORY_ITEMS, HISTORY_CATEGORIES, HISTORY_WAR_POEM_IDS, HISTORY_POEM_STORY_LINKS, POETRY_ITEMS } = window.App.Content;
+  const { HISTORY_ITEMS, HISTORY_CATEGORIES, HISTORY_WAR_POEM_IDS, HISTORY_POEM_STORY_LINKS, POETRY_ITEMS, HISTORY_LEVEL_LABEL } = window.App.Content;
   const { AudioButtons } = window.App;
 
   const WAR_POEM_CATEGORY = "戰爭詩詞";
@@ -268,8 +271,10 @@ window.App = window.App || {};
   // A wrong answer puts the story into 歷史錯題本 (story granularity, like the one-story flow). A RIGHT answer never takes it out: the
   // mixed practice asks one question per story, which does not show that the whole story is understood — only a perfect run of the story's
   // own questions (finishQuestions) clears a mistake. So onAnswerItem is called with `false` only.
-  function MixedPracticeSession({ onBack, onFinish, onAnswerItem }) {
-    const [questions] = useState(() => HistoryQuiz.buildQuestions(HISTORY_ITEMS, HistoryQuiz.QUESTION_COUNT).map(toQuestion));
+  // `pool` (階段 9f) = the stories chosen by the 程度 selector, fixed when the session starts: they are the stories asked about, while the
+  // wrong options still come from the whole library (HISTORY_ITEMS).
+  function MixedPracticeSession({ pool, onBack, onFinish, onAnswerItem }) {
+    const [questions] = useState(() => HistoryQuiz.buildQuestions(HISTORY_ITEMS, HistoryQuiz.QUESTION_COUNT, pool).map(toQuestion));
     const [qIndex, setQIndex] = useState(0);
     const [selected, setSelected] = useState(null);
     const [correctCount, setCorrectCount] = useState(0);
@@ -333,19 +338,30 @@ window.App = window.App || {};
     );
   }
 
-  function ListViewA2({ categories, category, setCategory, isWarPoems, mistakes, onlyMistakes, setOnlyMistakes, filtered, openItem, openPoem, onBack, onStartMixed }) {
+  function ListViewA2({ categories, category, setCategory, isWarPoems, mistakes, onlyMistakes, setOnlyMistakes, filtered, openItem, openPoem, onBack, onStartMixed, filterLevel, setFilterLevel, levelEmpty, poolSize, poolLabel }) {
+    const canMix = HistoryQuiz.canPractice({ length: poolSize });
     return (
       <div className="flex flex-col gap-4" style={{ fontFamily: A2.font }}>
         <A2Header moduleKey="history" title="中國歷史故事" onBack={onBack} />
 
         <PaperCard>
           <h2 style={{ ...A2_LABEL, marginBottom: 4 }}>綜合練習</h2>
+          <div style={{ marginBottom: 10 }}>
+            <div style={{ ...A2_LABEL, marginBottom: 6 }}>程度</div>
+            <A2SegControl options={LEVEL_FILTERS} value={filterLevel} onChange={setFilterLevel} label="程度" />
+            {levelEmpty && <A2LevelNotice level={filterLevel} />}
+          </div>
           <p style={{ fontSize: 14, color: A2.sub, margin: "0 0 10px", lineHeight: 1.7 }}>
-            從全部 {HISTORY_ITEMS.length} 個故事中混合出題，共 {HistoryQuiz.QUESTION_COUNT} 題：人物、朝代、先後、啟示和標題。
+            由「{poolLabel}」{poolSize} 個故事隨機出 {HistoryQuiz.QUESTION_COUNT} 題：人物、朝代、先後、啟示和標題。
           </p>
-          <InkButton accent={ACCENT} className="w-full" onClick={onStartMixed}>
+          <InkButton accent={ACCENT} className="w-full" disabled={!canMix} onClick={onStartMixed}>
             開始綜合練習 🎯
           </InkButton>
+          {!canMix && (
+            <p style={{ fontSize: 14, color: A2.hotInk, margin: "8px 0 0", lineHeight: 1.7 }}>
+              目前程度的故事少於 {HistoryQuiz.MIN_POOL} 個，未能進行綜合練習。請選擇其他程度。
+            </p>
+          )}
         </PaperCard>
 
         <PaperCard>
@@ -431,7 +447,7 @@ window.App = window.App || {};
   // `nav` (optional): { storyId?, category?, from? } set when another module
   // links here — open that story / tab directly; `from` ({ module, opts }) is
   // where the story page's back button returns to.
-  function HistoryModule({ mistakes, onBack, onRecordPractice, onAnswerItem, nav, onNavigate }) {
+  function HistoryModule({ level, mistakes, onBack, onRecordPractice, onAnswerItem, nav, onNavigate }) {
     const navStory = nav && STORIES_BY_ID[nav.storyId] ? nav.storyId : null;
     const [view, setView] = useState(navStory ? "story" : "list"); // list | story | questions | mixed
     useScrollToTop(view);
@@ -444,6 +460,12 @@ window.App = window.App || {};
     );
     const [onlyMistakes, setOnlyMistakes] = useState(false);
     const [selectedId, setSelectedId] = useState(navStory);
+    // 階段 9f: the 綜合練習 pool follows this 程度 (starts at the home level, "all" otherwise). A level with no story falls back to all
+    // stories (itemsForLevel → empty) and the card says so. 「只看錯題」 / the category tabs do NOT narrow the pool.
+    const [filterLevel, setFilterLevel] = useState(level || "all");
+    const [mixedPool, setMixedPool] = useState([]);
+    const levelView = itemsForLevel(HISTORY_ITEMS, filterLevel);
+    const poolLabel = levelView.empty || filterLevel === "all" ? "全部" : HISTORY_LEVEL_LABEL[filterLevel];
     const isWarPoems = category === WAR_POEM_CATEGORY;
 
     const filtered = HISTORY_ITEMS.filter(
@@ -481,13 +503,20 @@ window.App = window.App || {};
       setView("list");
     }
 
+    // The pool is fixed when the session starts (changing the selector afterwards cannot change a running session).
+    function startMixed() {
+      if (!HistoryQuiz.canPractice(levelView.items)) return;
+      setMixedPool(levelView.items);
+      setView("mixed");
+    }
+
     function finishMixed(correctCount, total) {
       onRecordPractice(correctCount, total);
       setView("list");
     }
 
     if (view === "mixed") {
-      return <MixedPracticeSession onBack={() => setView("list")} onFinish={finishMixed} onAnswerItem={onAnswerItem} />;
+      return <MixedPracticeSession pool={mixedPool} onBack={() => setView("list")} onFinish={finishMixed} onAnswerItem={onAnswerItem} />;
     }
 
     if (view === "story" && selectedItem) {
@@ -526,7 +555,12 @@ window.App = window.App || {};
         openItem={openItem}
         openPoem={openPoem}
         onBack={onBack}
-        onStartMixed={() => setView("mixed")}
+        onStartMixed={startMixed}
+        filterLevel={filterLevel}
+        setFilterLevel={setFilterLevel}
+        levelEmpty={levelView.empty}
+        poolSize={levelView.items.length}
+        poolLabel={poolLabel}
       />
     );
   }

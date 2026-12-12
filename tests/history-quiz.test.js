@@ -21,7 +21,9 @@ function load(seed, patchContent) {
     return s / 4294967296;
   };
   for (const f of ["quizUtils.jsx", "quizPlan.jsx", "content/historyContent.jsx", "historyQuiz.jsx"]) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8"), ctx);
+    // HISTORY_QUIZ_FILE (mutation checks only): run a mutated copy of the generator instead of src/historyQuiz.jsx
+    const file = f === "historyQuiz.jsx" && process.env.HISTORY_QUIZ_FILE ? process.env.HISTORY_QUIZ_FILE : path.join(__dirname, "..", "src", f);
+    vm.runInContext(fs.readFileSync(file, "utf8"), ctx);
     if (f === "content/historyContent.jsx" && patchContent) patchContent(ctx.window.App.Content);
   }
   return ctx.window.App;
@@ -579,5 +581,104 @@ t("書面語 scan: no colloquial wording, and 同 only inside ordinary words, in
       [qq.ask].forEach((s) => { assert(!bad.test(s)); assert(!s.includes("同")); });
     });
 });
+
+// ---- 階段 9f: 綜合練習 by 程度 ------------------------------------------------------------------------------------------------
+{
+  const LEVEL_POOLS = {
+    小五: ITEMS.filter((i) => i.level === "p5"),
+    小六: ITEMS.filter((i) => i.level === "p6"),
+    中一: ITEMS.filter((i) => i.level === "s1"),
+    全部: ITEMS,
+  };
+  const SESSIONS = 500;
+
+  t("階段 9f：各程度的故事數是 16 / 40 / 34 / 90，中二是 0", () => {
+    assert.strictEqual(LEVEL_POOLS["小五"].length, 16);
+    assert.strictEqual(LEVEL_POOLS["小六"].length, 40);
+    assert.strictEqual(LEVEL_POOLS["中一"].length, 34);
+    assert.strictEqual(LEVEL_POOLS["全部"].length, 90);
+    assert.strictEqual(ITEMS.filter((i) => i.level === "s2").length, 0);
+  });
+
+  t("階段 9f：MIN_POOL = 15 = 題數；canPractice 按故事數判斷；四個程度都可練習", () => {
+    assert.strictEqual(Q.MIN_POOL, Q.QUESTION_COUNT);
+    assert.strictEqual(Q.canPractice({ length: 14 }), false);
+    assert.strictEqual(Q.canPractice({ length: 15 }), true);
+    assert.strictEqual(Q.canPractice(null), false);
+    for (const k of Object.keys(LEVEL_POOLS)) assert.ok(Q.canPractice(LEVEL_POOLS[k]), k);
+  });
+
+  for (const [label, pool] of Object.entries(LEVEL_POOLS)) {
+    t("階段 9f：" + label + "（" + pool.length + " 個故事）" + SESSIONS + " 輪綜合練習：15 題、只問該程度的故事、不重複故事、選項完整", () => {
+      const ids = new Set(pool.map((i) => i.id));
+      const posBy = {};
+      for (let s = 0; s < SESSIONS; s++) {
+        const qs = Q.buildQuestions(ITEMS, Q.QUESTION_COUNT, pool);
+        assert.strictEqual(qs.length, 15, "15 questions");
+        const seen = new Set();
+        qs.forEach((q, i) => {
+          assert.ok(ids.has(q.itemId), label + ": asked story " + q.itemId + " is outside the pool");
+          assert.ok(!seen.has(q.itemId), label + ": story asked twice in one session");
+          seen.add(q.itemId);
+          if (i) assert.notStrictEqual(q.itemId, qs[i - 1].itemId, "same story in a row");
+          if (i) assert.notStrictEqual(q.kind, qs[i - 1].kind, "same kind in a row");
+          assert.ok(Array.isArray(q.options) && q.options.length >= 2, "options");
+          const distinct = new Set(q.options.map(String));
+          assert.strictEqual(distinct.size, q.options.length, "options differ");
+          q.options.forEach((o) => assert.ok(typeof o === "string" && o.trim().length > 0, "empty / undefined option"));
+          assert.ok(Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < q.options.length, "correctIndex");
+          (posBy[q.options.length] = posBy[q.options.length] || new Array(q.options.length).fill(0))[q.correctIndex]++;
+        });
+      }
+      // the right answer is spread over the slots (4-option questions: each slot 18–32 %; 2-option questions: 40–60 %)
+      for (const [len, counts] of Object.entries(posBy)) {
+        const total = counts.reduce((a, b) => a + b, 0);
+        if (total < 400) continue;
+        const lo = len === "2" ? 0.4 : 0.18;
+        const hi = len === "2" ? 0.6 : 0.32;
+        counts.forEach((c, i) => assert.ok(c / total >= lo && c / total <= hi, label + ": " + len + "-option slot " + i + " share " + (c / total).toFixed(3)));
+      }
+    });
+  }
+
+  t("階段 9f：全部、小六、中一每輪 5 種題型各 3 題；小五（人物配故事只有 2 個故事可出）人物 1–2 題，其餘題型補上，仍是 15 題", () => {
+    for (const [label, pool] of Object.entries(LEVEL_POOLS)) {
+      for (let s = 0; s < SESSIONS; s++) {
+        const qs = Q.buildQuestions(ITEMS, Q.QUESTION_COUNT, pool);
+        const c = {};
+        qs.forEach((q) => (c[q.kind] = (c[q.kind] || 0) + 1));
+        if (label === "小五") {
+          assert.ok((c.person || 0) >= 1 && (c.person || 0) <= 2, "小五 person " + c.person);
+          KINDS.filter((k) => k !== "person").forEach((k) => assert.ok(c[k] >= 3, "小五 " + k + " " + c[k]));
+        } else {
+          KINDS.forEach((k) => assert.strictEqual(c[k], 3, label + " " + k + " " + c[k]));
+        }
+      }
+    }
+    const p5 = LEVEL_POOLS["小五"];
+    assert.strictEqual(p5.filter((i) => Q.eligible("person", i)).length, 2);
+  });
+
+  t("階段 9f：干擾選項仍可來自全庫（小五題目的干擾選項不限於小五故事）", () => {
+    const p5 = LEVEL_POOLS["小五"];
+    const p5Titles = new Set(p5.map((i) => i.title));
+    let outside = 0;
+    for (let s = 0; s < 200; s++) {
+      Q.buildQuestions(ITEMS, 15, p5).forEach((q) => {
+        if (q.kind === "title") q.options.forEach((o) => { if (!p5Titles.has(o)) outside++; });
+      });
+    }
+    assert.ok(outside > 0, "wrong titles should come from the whole library");
+  });
+
+  t("階段 9f：HistoryModule 把選好的故事傳給 buildQuestions，並用 itemsForLevel 作 中二 後備（原始碼檢查）", () => {
+    const src = fs.readFileSync(path.join(__dirname, "..", "src", "HistoryModule.jsx"), "utf8");
+    assert.ok(src.includes("HistoryQuiz.buildQuestions(HISTORY_ITEMS, HistoryQuiz.QUESTION_COUNT, pool)"), "pool passed to buildQuestions");
+    assert.ok(src.includes("itemsForLevel(HISTORY_ITEMS, filterLevel)"), "itemsForLevel used");
+    assert.ok(src.includes("setMixedPool(levelView.items)"), "pool fixed at start");
+    assert.ok(src.includes("pool={mixedPool}"), "pool prop passed");
+    assert.ok(!src.includes("中三"), "never 中三");
+  });
+}
 
 t.done();
