@@ -199,8 +199,8 @@ function checkSession(qs, expectBalanced) {
 }
 
 // ---- data tables ------------------------------------------------------------------------------------------------------
-t("90 stories; every period string has a normalisation entry with a label and families", () => {
-  assert.strictEqual(ITEMS.length, 90);
+t("105 stories; every period string has a normalisation entry with a label and families", () => {
+  assert.strictEqual(ITEMS.length, 105);
   ITEMS.forEach((it) => {
     const n = NORM[it.period];
     assert(n, "no HISTORY_PERIOD_NORM entry for period " + it.period + " (" + it.id + ")");
@@ -236,7 +236,7 @@ t("HISTORY_SIMILAR_GROUPS / HISTORY_SAME_EVENT_GROUPS: real ids, 2+ members, no 
       seen.add(key);
     });
   });
-  assert.strictEqual(SIMILAR.length, 30);
+  assert.strictEqual(SIMILAR.length, 40); // 30 + 10 groups added in 階段 10h
 });
 
 t("character tables: generic entries exist in the library, alias groups point to real names, the library has enough named people", () => {
@@ -304,7 +304,7 @@ t("the right answer is not always in the same slot, and the same story is not al
   assert(stories.size >= 88, "only " + stories.size + " stories asked in 400 sessions");
 });
 
-t("period questions: over 5000 draws no two options ever overlap, for every one of the 90 stories", () => {
+t("period questions: over 5000 draws no two options ever overlap, for every one of the 105 stories", () => {
   for (const it of ITEMS) {
     for (let r = 0; r < 60; r++) {
       const qs = Q.buildQuestions([it], 15).filter((q) => q.kind === "period");
@@ -476,7 +476,9 @@ t("人物配故事：干擾人物的最近故事與該故事相差 ≥100 年（
 
 t("HISTORY_PERSON_NOT_OPTION：id 和人物都存在；排除表內的人物出現 0 次（表內每個故事 5000 輪；另外全庫 5000 輪也逐題檢查）", () => {
   const T = C.HISTORY_PERSON_NOT_OPTION;
-  assert.deepStrictEqual(Object.keys(T).sort(), ["chang-ping-zhi-zhan", "chu-long-shuo-zhao-tai-hou", "guang-wu-zhong-xing", "shang-yang-bian-fa", "xuanwumen-zhibian"]);
+  assert.deepStrictEqual(Object.keys(T).sort(), ["chang-ping-zhi-zhan", "chu-long-shuo-zhao-tai-hou", "guang-wu-zhong-xing", "kun-yang-zhi-zhan", "shang-yang-bian-fa", "xuanwumen-zhibian", "zhang-qian-chu-shi-xi-yu"]); // kun-yang / zhang-qian: 階段 10h
+  assert.deepStrictEqual(JSON.stringify(T["kun-yang-zhi-zhan"]), JSON.stringify(T["guang-wu-zhong-xing"]));
+  assert.deepStrictEqual(JSON.stringify(T["zhang-qian-chu-shi-xi-yu"]), JSON.stringify(["班超"]));
   assert.deepStrictEqual(JSON.stringify(T["shang-yang-bian-fa"]), JSON.stringify(["秦始皇（嬴政）"]));
   assert.deepStrictEqual(JSON.stringify(T["guang-wu-zhong-xing"]), JSON.stringify(["漢景帝", "漢文帝", "漢武帝", "劉邦"]));
   const all = new Set(ITEMS.flatMap((i) => i.characters));
@@ -588,16 +590,18 @@ t("書面語 scan: no colloquial wording, and 同 only inside ordinary words, in
     小五: ITEMS.filter((i) => i.level === "p5"),
     小六: ITEMS.filter((i) => i.level === "p6"),
     中一: ITEMS.filter((i) => i.level === "s1"),
+    中二: ITEMS.filter((i) => i.level === "s2"),
     全部: ITEMS,
   };
   const SESSIONS = 500;
 
-  t("階段 9f：各程度的故事數是 16 / 40 / 34 / 90，中二是 0", () => {
+  t("階段 9f／10h：各程度的故事數是 16 / 40 / 34 / 15 / 105", () => {
     assert.strictEqual(LEVEL_POOLS["小五"].length, 16);
     assert.strictEqual(LEVEL_POOLS["小六"].length, 40);
     assert.strictEqual(LEVEL_POOLS["中一"].length, 34);
-    assert.strictEqual(LEVEL_POOLS["全部"].length, 90);
-    assert.strictEqual(ITEMS.filter((i) => i.level === "s2").length, 0);
+    assert.strictEqual(LEVEL_POOLS["中二"].length, 15);
+    assert.strictEqual(LEVEL_POOLS["全部"].length, 105);
+    assert.strictEqual(ITEMS.filter((i) => i.level === "s2").length, 15);
   });
 
   t("階段 9f：MIN_POOL = 15 = 題數；canPractice 按故事數判斷；四個程度都可練習", () => {
@@ -678,6 +682,80 @@ t("書面語 scan: no colloquial wording, and 同 only inside ordinary words, in
     assert.ok(src.includes("setMixedPool(levelView.items)"), "pool fixed at start");
     assert.ok(src.includes("pool={mixedPool}"), "pool prop passed");
     assert.ok(!src.includes("中三"), "never 中三");
+  });
+}
+
+// ---- 階段 10h: 15 new s2 stories ----------------------------------------------------------------------------------------------
+{
+  const S2 = ITEMS.filter((i) => i.level === "s2");
+  const POOLS_10H = { 中二: S2, 全部: ITEMS };
+  const SESSIONS_10H = 500;
+
+  t("階段 10h：中二 15 個故事、全部 105 個；中二池每輪 15 題、每種題型 3 題；全部池同樣；每題只有一個合理答案", () => {
+    assert.strictEqual(S2.length, 15);
+    for (const [label, pool] of Object.entries(POOLS_10H)) {
+      for (let r = 0; r < SESSIONS_10H; r++) {
+        const qs = Q.buildQuestions(ITEMS, Q.QUESTION_COUNT, pool);
+        const errs = checkSession(qs, true);
+        assert.deepStrictEqual(errs, [], label + ": " + errs.slice(0, 3).join("; "));
+        const ids = new Set(pool.map((i) => i.id));
+        qs.forEach((q) => assert(ids.has(q.itemId), label + ": " + q.itemId + " outside the pool"));
+      }
+    }
+  });
+
+  t("階段 10h：中二池 15 個故事每輪全部用上（不重複），先後題兩個故事相差 ≥ 100 年（沒有同年）", () => {
+    for (let r = 0; r < SESSIONS_10H; r++) {
+      const qs = Q.buildQuestions(ITEMS, Q.QUESTION_COUNT, S2);
+      assert.strictEqual(new Set(qs.map((q) => q.itemId)).size, 15);
+      qs.filter((q) => q.kind === "order").forEach((q) => {
+        const [a, b] = q.options.map((o) => byTitle[o]);
+        assert(Math.abs(a.sortYear - b.sortYear) >= 100, a.title + " / " + b.title);
+      });
+    }
+  });
+
+  t("階段 10h：15 個 s2 故事的 id、類別、period、sortYear、出處（總表）", () => {
+    const EXPECT = [
+      ["xi-men-bao-zhi-ye", "治國與時代發展", "戰國", -400],
+      ["zi-chan-bu-hui-xiang-xiao", "治國與時代發展", "春秋", -542],
+      ["wei-zheng-jian-tang-tai-zong", "治國與時代發展", "唐朝", 643],
+      ["xin-ling-jun-qie-fu-jiu-zhao", "計謀", "戰國", -257],
+      ["mian-chi-zhi-hui", "計謀", "戰國", -279],
+      ["xiao-he-zhui-han-xin", "計謀", "楚漢相爭", -206],
+      ["zhang-liang-yi-qiao-jin-lu", "計謀", "秦末", -216],
+      ["ban-chao-tou-bi-cong-rong", "品德與勵志", "東漢", 73],
+      ["zu-ti-wen-ji-qi-wu", "品德與勵志", "東晉／十六國", 313],
+      ["yang-zhen-si-zhi", "品德與勵志", "東漢", 110],
+      ["ji-zha-gua-jian", "品德與勵志", "春秋", -544],
+      ["kun-yang-zhi-zhan", "戰爭故事", "新朝末年", 23],
+      ["yi-ling-zhi-zhan", "戰爭故事", "三國", 222],
+      ["zheng-cheng-gong-shou-fu-tai-wan", "戰爭故事", "明末清初", 1661],
+      ["deng-shi-chang-yu-huang-hai-hai-zhan", "戰爭故事", "清末", 1894],
+    ];
+    assert.deepStrictEqual(Array.from(S2.map((i) => i.id)), EXPECT.map((e) => e[0]));
+    EXPECT.forEach(([id, cat, period, year]) => {
+      const it = byId[id];
+      assert.strictEqual(it.category, cat, id);
+      assert.strictEqual(it.period, period, id);
+      assert.strictEqual(it.sortYear, year, id);
+      assert.strictEqual(it.source, "史書記載", id);
+    });
+  });
+
+  t("階段 10h：明末清初／新朝末年的 period 不會令明朝、清朝、秦漢類選項同時出現（family 互不重疊）", () => {
+    assert.deepStrictEqual(Array.from(NORM["明末清初"].families).sort(), ["ming", "qing"]);
+    assert.deepStrictEqual(Array.from(NORM["新朝末年"].families), ["qinhan"]);
+    let seen = 0;
+    for (const id of ["zheng-cheng-gong-shou-fu-tai-wan", "kun-yang-zhi-zhan"]) {
+      for (let r = 0; r < 300; r++) {
+        Q.buildQuestions([byId[id]], 15).filter((q) => q.kind === "period").forEach((q) => {
+          seen++;
+          assert.deepStrictEqual(problems(q).filter((p) => /period/.test(p)), [], id);
+        });
+      }
+    }
+    assert(seen > 100, "period questions asked: " + seen);
   });
 }
 

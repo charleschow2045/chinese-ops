@@ -196,23 +196,33 @@ t("階段 10g（第一批＋第二批）: 詩詞學習 has 10 中二 poems (84 i
   }
 });
 
-t("階段 9f: 歷史故事 has p5 16 / p6 40 / s1 34 and no 中二 story — itemsForLevel(HISTORY_ITEMS) 中二 falls back to all 90 and is flagged empty; the other levels are not flagged", () => {
+t("階段 9f／10h: 歷史故事 has p5 16 / p6 40 / s1 34 / s2 15 (105 in all) — 中二 is no longer empty, so there is no fallback and no note; the other levels are not flagged", () => {
   const H = C.HISTORY_ITEMS;
-  assert.strictEqual(H.length, 90);
+  assert.strictEqual(H.length, 105);
   const s2 = itemsForLevel(H, "s2");
-  assert.strictEqual(s2.empty, true);
-  assert.strictEqual(s2.items.length, 90);
-  assert.strictEqual(s2.items, H);
-  for (const [lv, n] of [["p5", 16], ["p6", 40], ["s1", 34]]) {
+  assert.strictEqual(s2.empty, false);
+  assert.strictEqual(s2.items.length, 15);
+  assert(s2.items.every((it) => it.level === "s2"));
+  for (const [lv, n] of [["p5", 16], ["p6", 40], ["s1", 34], ["s2", 15]]) {
     const r = itemsForLevel(H, lv);
     assert.strictEqual(r.empty, false, lv);
     assert.strictEqual(r.items.length, n, lv);
     assert(r.items.every((it) => it.level === lv), lv);
   }
-  assert.strictEqual(itemsForLevel(H, "all").items.length, 90);
+  assert.strictEqual(itemsForLevel(H, "all").items.length, 105);
   assert.strictEqual(C.HISTORY_LEVEL_LABEL.s2, "中二");
-  // history's `level` is only a rough hint, never an official grading: no story is tagged s2 and no label says 中三
+  // history's `level` is only an internal filter marker, never an official grading: no label says 中三
   assert(!JSON.stringify(C.HISTORY_LEVEL_LABEL).includes("中三"));
+});
+
+t("階段 10h: the fallback mechanism itself is kept — a history list with no s2 story (synthetic: the real list minus its 15 s2 stories) still falls back to all of it, flagged empty", () => {
+  const H = C.HISTORY_ITEMS.filter((it) => it.level !== "s2");
+  assert.strictEqual(H.length, 90);
+  const r = itemsForLevel(H, "s2");
+  assert.strictEqual(r.empty, true);
+  assert.strictEqual(r.items.length, 90);
+  assert.strictEqual(r.items, H);
+  for (const [lv, n] of [["p5", 16], ["p6", 40], ["s1", 34]]) assert.strictEqual(itemsForLevel(H, lv).items.length, n, lv);
 });
 
 t.done();

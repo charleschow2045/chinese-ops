@@ -1404,10 +1404,10 @@ const HI = loadContent("historyContent.jsx");
 const HISTORY = HI.HISTORY_ITEMS;
 const POEMS_FOR_HISTORY = loadContent("poetryContent.jsx").POETRY_ITEMS;
 const HISTORY_8C_NEW = ["xuan-zang-xi-xing", "wang-zhao-jun-chu-sai", "bei-jiu-shi-bing-quan", "li-bing-du-jiang-yan", "wei-xiao-wen-di-qian-du", "yan-zhao-wang-qian-jin-mai-gu", "zhou-ya-fu-xi-liu-ying", "wen-tian-xiang-kang-yuan", "guo-zi-yi-dan-qi-tui-hui-he", "han-xin-bei-shui-yi-zhan", "mao-sui-zi-jian", "chu-long-shuo-zhao-tai-hou"];
-const HISTORY_CATEGORY_COUNTS = { "戰爭故事": 22, "治國與時代發展": 22, "計謀": 22, "品德與勵志": 24 };
+const HISTORY_CATEGORY_COUNTS = { "戰爭故事": 26, "治國與時代發展": 25, "計謀": 26, "品德與勵志": 28 };
 
-t("history: 90 stories, unique ids, category counts 22 / 22 / 22 / 24", () => {
-  assert.strictEqual(HISTORY.length, 90);
+t("history: 105 stories (階段 10h), unique ids, category counts 戰爭 26 / 治國 25 / 計謀 26 / 品德 28", () => {
+  assert.strictEqual(HISTORY.length, 105);
   assert.strictEqual(new Set(HISTORY.map((x) => x.id)).size, HISTORY.length, "duplicate id");
   assert.strictEqual(new Set(HISTORY.map((x) => x.title)).size, HISTORY.length, "duplicate title");
   const n = {};
@@ -1443,7 +1443,7 @@ t("history: every question has a prompt, 4 different non-empty options and an in
 });
 
 t("history 8c: the 12 new stories are present at the end, 3 questions each, in 書面語", () => {
-  assert.deepStrictEqual(Array.from(HISTORY.slice(78).map((x) => x.id)), HISTORY_8C_NEW);
+  assert.deepStrictEqual(Array.from(HISTORY.slice(78, 90).map((x) => x.id)), HISTORY_8C_NEW);
   const allowedTong = /不同|相同|共同|同樣|同一|同行|同盟|同時|同意|同學|同情|同類|同等/g;
   for (const id of HISTORY_8C_NEW) {
     const s = HISTORY.find((x) => x.id === id);
@@ -1453,6 +1453,114 @@ t("history 8c: the 12 new stories are present at the end, 3 questions each, in �
     assert.ok(!/什麼|裡|嘅|咗|唔|喺|呢|咩|啲|冇|睇|佢/.test(text), `${id}: colloquial wording`);
     assert.ok(!text.replace(allowedTong, "").includes("同"), `${id}: 同 used as "and"?`);
   }
+});
+
+// ---- 階段 10h: 15 new 中二 (s2) stories --------------------------------------------------------------------------------------
+const HISTORY_10H = ["xi-men-bao-zhi-ye", "zi-chan-bu-hui-xiang-xiao", "wei-zheng-jian-tang-tai-zong", "xin-ling-jun-qie-fu-jiu-zhao", "mian-chi-zhi-hui", "xiao-he-zhui-han-xin", "zhang-liang-yi-qiao-jin-lu", "ban-chao-tou-bi-cong-rong", "zu-ti-wen-ji-qi-wu", "yang-zhen-si-zhi", "ji-zha-gua-jian", "kun-yang-zhi-zhan", "yi-ling-zhi-zhan", "zheng-cheng-gong-shou-fu-tai-wan", "deng-shi-chang-yu-huang-hai-hai-zhan"];
+const HISTORY_10H_PENDING = ["xi-men-bao-zhi-ye", "zhang-liang-yi-qiao-jin-lu", "zu-ti-wen-ji-qi-wu", "kun-yang-zhi-zhan", "zheng-cheng-gong-shou-fu-tai-wan", "deng-shi-chang-yu-huang-hai-hai-zhan"];
+const h10 = (id) => HISTORY.find((x) => x.id === id);
+const h10Text = (id) => JSON.stringify([h10(id).story, h10(id).questions, h10(id).lesson, h10(id).characters, h10(id).sourceRef, h10(id).sourceNote || ""]);
+
+t("history 10h: the 15 new stories are at the end, all level s2, source 史書記載, 3 questions each, 類別 3 / 4 / 4 / 4, level counts 16 / 40 / 34 / 15", () => {
+  assert.deepStrictEqual(Array.from(HISTORY.slice(90).map((x) => x.id)), HISTORY_10H);
+  const cat = {};
+  for (const id of HISTORY_10H) {
+    const s = h10(id);
+    assert.strictEqual(s.level, "s2", id);
+    assert.strictEqual(s.source, "史書記載", id);
+    assert.strictEqual(s.questions.length, 3, id);
+    assert.ok(s.story.length >= 120, `${id}: story too short`);
+    cat[s.category] = (cat[s.category] || 0) + 1;
+  }
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(cat)), { "治國與時代發展": 3, "計謀": 4, "品德與勵志": 4, "戰爭故事": 4 });
+  const lv = {};
+  for (const s of HISTORY) lv[s.level] = (lv[s.level] || 0) + 1;
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(lv)), { p5: 16, p6: 40, s1: 34, s2: 15 });
+});
+
+t("history 10h: the existing 90 stories are untouched (SHA-256 of their JSON equals master's before 階段 10h)", () => {
+  const crypto = require("crypto");
+  const h = crypto.createHash("sha256").update(JSON.stringify(HISTORY.slice(0, 90))).digest("hex");
+  assert.strictEqual(h, "c473b67f3f174c009b1301d4d89360103202672e5c241ba7210ad29c03175d8f");
+  assert.ok(HISTORY.slice(0, 90).every((x) => x.level !== "s2"));
+});
+
+t("history 10h: 書面語, no 「中三」 / 「教育局」 / 「屬於中二」, 「同」 only in ordinary compounds", () => {
+  const allowedTong = /不同|相同|共同|同樣|同一|同行|同盟|同時|同意|同學|同情|同類|同等/g;
+  for (const id of HISTORY_10H) {
+    const text = JSON.stringify(h10(id));
+    assert.ok(!/什麼|裡|嘅|咗|唔|喺|呢|咩|啲|冇|睇|佢|點解|邊個|嗰|咁/.test(text), `${id}: colloquial wording`);
+    assert.ok(!text.replace(allowedTong, "").includes("同"), `${id}: 同 used as "and"?`);
+    assert.ok(!/中三|教育局|屬於中二|中二程度|中二的故事/.test(text), `${id}: level / authority wording`);
+  }
+});
+
+t("history 10h: 待核 stories (西門豹, 張良, 祖逖, 昆陽, 鄭成功, 鄧世昌) say 待核 in sourceNote or sourceRef", () => {
+  for (const id of HISTORY_10H_PENDING) {
+    const s = h10(id);
+    assert.ok(/待核/.test((s.sourceNote || "") + s.sourceRef), `${id}: 待核 missing`);
+  }
+  // the other nine are the verified ones and do not claim 待核
+  for (const id of HISTORY_10H.filter((x) => !HISTORY_10H_PENDING.includes(x))) assert.ok(!/待核/.test(h10(id).sourceRef), `${id}: sourceRef`);
+  assert.ok(/原文待核/.test(h10("xi-men-bao-zhi-ye").sourceNote) && /褚少孫/.test(h10("xi-men-bao-zhi-ye").sourceNote + h10("xi-men-bao-zhi-ye").sourceRef));
+  assert.ok(/《清史稿》/.test(h10("deng-shi-chang-yu-huang-hai-hai-zhan").sourceRef) && /原文待核/.test(h10("deng-shi-chang-yu-huang-hai-hai-zhan").sourceRef));
+  assert.ok(/出處待核/.test(h10("zheng-cheng-gong-shou-fu-tai-wan").sourceRef));
+});
+
+t("history 10h: details that were deliberately NOT written stay out (愛犬, 吉野, 始吾心已許之, 七百里 as fact, 黃石公, 十三年後穀城山下, 昆陽 troop numbers)", () => {
+  const deng = h10("deng-shi-chang-yu-huang-hai-hai-zhan");
+  assert.ok(!/愛犬|吉野|撞/.test(JSON.stringify([deng.story, deng.questions, deng.lesson, deng.sourceNote])), "鄧世昌");
+  assert.ok(!/始吾心已許之|豈以死倍吾心/.test(h10Text("ji-zha-gua-jian")), "季札");
+  assert.ok(/《新序．節士》/.test(h10("ji-zha-gua-jian").sourceNote) && /系之徐君冢樹而去/.test(h10("ji-zha-gua-jian").sourceNote), "季札 sourceNote");
+  const yl = h10("yi-ling-zhi-zhan");
+  assert.ok(!/七百里/.test(JSON.stringify([yl.story, yl.questions, yl.lesson])), "夷陵: 七百里 is not fact");
+  assert.ok(/七百里/.test(yl.sourceNote) && /文學/.test(yl.sourceNote) && /誇張/.test(yl.sourceNote), "夷陵 sourceNote explains 七百里");
+  assert.ok(!/黃石公|穀城|十三年/.test(h10Text("zhang-liang-yi-qiao-jin-lu")), "張良");
+  assert.ok(/《太公兵法》（據《史記》）|《太公兵法》。/.test(h10("zhang-liang-yi-qiao-jin-lu").story) && /據《史記》/.test(h10("zhang-liang-yi-qiao-jin-lu").story), "張良: 太公兵法 據史記");
+  const ky = h10("kun-yang-zhi-zhan");
+  assert.ok(/一百萬/.test(ky.story) && /眾寡懸殊/.test(ky.story), "昆陽: 號稱一百萬, 眾寡懸殊");
+  assert.ok(!/[0-9一二兩三四五六七八九十]+萬|[0-9一二三四五六七八九十]+千/.test(ky.story.replace(/一百萬/g, "")), "昆陽: no other troop numbers in the story");
+});
+
+t("history 10h: quotations and wording that were specified", () => {
+  const wz = h10("wei-zheng-jian-tang-tai-zong").story;
+  assert.ok(wz.includes("以銅為鑒，可正衣冠；以古為鑒，可知興替；以人為鑒，可明得失") && !wz.includes("為鏡"), "魏徵: 鑒");
+  assert.ok(wz.includes("一鑒亡矣"));
+  assert.ok(h10("ban-chao-tou-bi-cong-rong").story.includes("安能久事筆研閒乎") && h10("ban-chao-tou-bi-cong-rong").story.includes("不入虎穴，不得虎子"));
+  const yz = h10("yang-zhen-si-zhi").story;
+  assert.ok(yz.includes("暮夜無知者") && yz.includes("天知，神知，我知，子知。何謂無知！"), "楊震: original quotation");
+  const zc = h10("zi-chan-bu-hui-xiang-xiao").story;
+  assert.ok(zc.includes("其所善者，吾則行之；其所惡者，吾則改之，是吾師也，若之何毀之") && zc.includes("我聞忠善以損怨，不聞作威以防怨"), "子產: original quotation");
+  assert.ok(h10("mian-chi-zhi-hui").story.includes("五步之內，相如請得以頸血濺大王矣"), "澠池: original quotation");
+  assert.ok(h10("xiao-he-zhui-han-xin").story.includes("國士無雙") && h10("xiao-he-zhui-han-xin").story.includes("王必欲長王漢中，無所事信；必欲爭天下，非信無所與計事者"), "蕭何: original quotation");
+  assert.ok(h10("zu-ti-wen-ji-qi-wu").story.includes("此非惡聲也") && h10("zu-ti-wen-ji-qi-wu").story.includes("祖逖不能清中原而復濟者，有如大江"), "祖逖: original quotation");
+  assert.ok(h10("zheng-cheng-gong-shou-fu-tai-wan").story.includes("二月一日") && h10("zheng-cheng-gong-shou-fu-tai-wan").story.includes("揆一"));
+  assert.ok(/二百多名/.test(h10("deng-shi-chang-yu-huang-hai-hai-zhan").story) && h10("deng-shi-chang-yu-huang-hai-hai-zhan").story.includes("九月十七日"));
+  assert.ok(!/盜得晉鄙的兵符/.test(h10("xin-ling-jun-qie-fu-jiu-zhao").story), "信陵君: the 兵符 is the king's, not 晉鄙's");
+});
+
+t("history 10h: correct answers of the 45 new questions are spread over the four slots (each 18–32 %), and the right option is the strictly longest in at most 12 of 45", () => {
+  const pos = [0, 0, 0, 0];
+  let longest = 0;
+  let n = 0;
+  for (const id of HISTORY_10H) {
+    for (const q of h10(id).questions) {
+      n++;
+      pos[q.correctIndex]++;
+      const L = q.options.map((o) => o.length);
+      const m = Math.max(...L);
+      if (L[q.correctIndex] === m && L.filter((x) => x === m).length === 1) longest++;
+    }
+  }
+  assert.strictEqual(n, 45);
+  pos.forEach((c, i) => assert.ok(c / n >= 0.18 && c / n <= 0.32, `slot ${i}: ${c}`));
+  assert.ok(longest <= 12, `strictly longest correct option: ${longest}`);
+});
+
+t("history 10h: the new period strings have their own HISTORY_PERIOD_NORM labels and the new 三老 / 巫婆 / 老人 / 鄯善王 / 匈奴使者 / 致遠艦官兵 are generic (never options)", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(HI.HISTORY_PERIOD_NORM["新朝末年"])), { label: "新朝末年", families: ["qinhan"] });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(HI.HISTORY_PERIOD_NORM["明末清初"])), { label: "明末清初", families: ["ming", "qing"] });
+  for (const g of ["三老", "巫婆", "老人", "鄯善王", "匈奴使者", "致遠艦官兵"]) assert.ok(Array.from(HI.HISTORY_GENERIC_CHARACTERS).includes(g), g);
 });
 
 t("history 8c: 玄奘 / 昭君 / 文天祥 follow the agreed caveats", () => {
