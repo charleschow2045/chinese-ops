@@ -1539,6 +1539,31 @@ t("history 10h: quotations and wording that were specified", () => {
   assert.ok(!/盜得晉鄙的兵符/.test(h10("xin-ling-jun-qie-fu-jiu-zhao").story), "信陵君: the 兵符 is the king's, not 晉鄙's");
 });
 
+t("history 10h 審核後修正: 蕭何 (no 情緒), 季札 (北方的國家, 晉國 only in sourceNote), 祖逖 (起舞 / 敲擊着船槳, no 舞劍 / 練劍 outside sourceNote), 張良 (no 故意)", () => {
+  const main = (id) => JSON.stringify([h10(id).title, h10(id).story, h10(id).lesson, h10(id).questions, h10(id).characters, h10(id).sourceRef]);
+  // 蕭何追韓信: 《史記》 says 「且怒且喜」, so no emotion is written
+  const xh = h10("xiao-he-zhui-han-xin");
+  assert.ok(xh.story.includes("劉邦知道以後，責問蕭何為甚麼逃走。"));
+  assert.ok(!/憤怒|懷疑|憤|疑/.test(main("xiao-he-zhui-han-xin") + (xh.sourceNote || "")), "蕭何: no emotion wording");
+  // 季札掛劍: 「晉國」 comes from 《新序》 only
+  const jz = h10("ji-zha-gua-jian");
+  assert.ok(jz.story.includes("吳國的季札出使北方的國家，路過徐國"));
+  assert.ok(!/晉國/.test(main("ji-zha-gua-jian")), "季札: no 晉國 outside sourceNote");
+  assert.ok(jz.sourceNote.includes("《新序．節士》也記載這件事，但細節稍有不同，故事沒有採用。") && jz.sourceNote.includes("《新序》說季札出使晉國，故事沒有採用。"), "季札 sourceNote sentences");
+  assert.strictEqual(jz.sourceNote.split("晉國").length - 1, 1);
+  // 祖逖聞雞起舞: 《晉書》 only says 「起舞」, 擊楫 = beating the oar
+  const zt = h10("zu-ti-wen-ji-qi-wu");
+  assert.ok(zt.story.includes("兩個人便起床起舞。") && zt.story.includes("他敲擊着船槳，立下誓言") && zt.story.includes("從半夜起床起舞，到江中立誓"));
+  assert.ok(zt.questions[0].prompt.includes("就起床起舞？"));
+  assert.ok(!/舞劍|練劍|船身/.test(main("zu-ti-wen-ji-qi-wu")), "祖逖: no 舞劍 / 練劍 outside sourceNote");
+  assert.ok(zt.sourceNote.includes("《晉書》原文只寫「起舞」，故事不寫成舞劍"), "祖逖 sourceNote sentence");
+  // 張良圯橋進履: 《史記》 does not say 故意
+  const zl = h10("zhang-liang-yi-qiao-jin-lu");
+  assert.ok(zl.story.includes("老人把鞋子掉到橋下，叫張良去把鞋子撿起來"));
+  assert.ok(zl.questions[0].options.includes("把鞋子掉下橋，叫他撿起來"));
+  assert.ok(!/故意/.test(h10Text("zhang-liang-yi-qiao-jin-lu")), "張良: no 故意");
+});
+
 t("history 10h: correct answers of the 45 new questions are spread over the four slots (each 18–32 %), and the right option is the strictly longest in at most 12 of 45", () => {
   const pos = [0, 0, 0, 0];
   let longest = 0;
