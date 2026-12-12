@@ -106,9 +106,16 @@ t("the level options a module draws come from Storage.LEVELS (so a later level n
     assert(!/key: "p5", label: "小五"/.test(src), m + " still hard-codes the three levels");
     assert(src.includes("LEVEL_FILTERS") && src.includes("A2LevelNotice") && src.includes("itemsForLevel"), m);
   }
-  for (const m of ["History", "Cangjie"]) {
-    const src = fs.readFileSync(path.join(__dirname, "..", "src", m + "Module.jsx"), "utf8");
-    assert(!src.includes("LEVEL_FILTERS"), m + " has no level filter and must not get one");
+  {
+    const src = fs.readFileSync(path.join(__dirname, "..", "src", "CangjieModule.jsx"), "utf8");
+    assert(!src.includes("LEVEL_FILTERS"), "Cangjie has no level filter and must not get one");
+  }
+  {
+    // 階段 9f: 歷史故事 uses the level selector ONLY for the 綜合練習 pool — the story list itself is still not filtered by level
+    const src = fs.readFileSync(path.join(__dirname, "..", "src", "HistoryModule.jsx"), "utf8");
+    assert.strictEqual(src.split("<A2SegControl options={LEVEL_FILTERS}").length - 1, 1, "exactly one level selector (the 綜合練習 card)");
+    assert(/const filtered = HISTORY_ITEMS\.filter\(\s*\(it\) => it\.category === category && \(!onlyMistakes/.test(src), "the story list is filtered by category / 只看錯題 only");
+    assert(!/it\.level/.test(src), "no story is filtered by its level in the module");
   }
   assert.strictEqual(App.Storage.LEVELS.find((l) => l.key === "s2").note, "中二內容涵蓋中二至中三");
 });
@@ -187,6 +194,25 @@ t("階段 10g（第一批＋第二批）: 詩詞學習 has 10 中二 poems (84 i
     assert.strictEqual(r.items.length, n, lv);
     assert.strictEqual(r.items.length, list.filter((it) => it.level === lv).length, lv);
   }
+});
+
+t("階段 9f: 歷史故事 has p5 16 / p6 40 / s1 34 and no 中二 story — itemsForLevel(HISTORY_ITEMS) 中二 falls back to all 90 and is flagged empty; the other levels are not flagged", () => {
+  const H = C.HISTORY_ITEMS;
+  assert.strictEqual(H.length, 90);
+  const s2 = itemsForLevel(H, "s2");
+  assert.strictEqual(s2.empty, true);
+  assert.strictEqual(s2.items.length, 90);
+  assert.strictEqual(s2.items, H);
+  for (const [lv, n] of [["p5", 16], ["p6", 40], ["s1", 34]]) {
+    const r = itemsForLevel(H, lv);
+    assert.strictEqual(r.empty, false, lv);
+    assert.strictEqual(r.items.length, n, lv);
+    assert(r.items.every((it) => it.level === lv), lv);
+  }
+  assert.strictEqual(itemsForLevel(H, "all").items.length, 90);
+  assert.strictEqual(C.HISTORY_LEVEL_LABEL.s2, "中二");
+  // history's `level` is only a rough hint, never an official grading: no story is tagged s2 and no label says 中三
+  assert(!JSON.stringify(C.HISTORY_LEVEL_LABEL).includes("中三"));
 });
 
 t.done();

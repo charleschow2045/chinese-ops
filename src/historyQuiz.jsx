@@ -359,5 +359,12 @@ window.App = window.App || {};
     return prep ? prep.gap : null;
   };
 
-  window.App.HistoryQuiz = { QUESTION_COUNT, KINDS, buildQuestions, eligible, personGap, samePerson, mentions, sentencesOf, titleParts, firstSentence };
+  // 階段 9f: a 綜合練習 needs at least as many stories as it has questions, so one session never asks the same story twice. (A pool
+  // smaller than this still works — `sampleWithRepeats` wraps around — but the module disables the button instead.) 人物配故事 is the
+  // scarce kind: a pool with fewer than 3 stories that can be asked it (小五: 2 of 16) gives fewer than 3 of that kind, the missing
+  // slots become another kind (`planKinds`), so the session is still 15 questions.
+  const MIN_POOL = QUESTION_COUNT;
+  const canPractice = (pool) => !!pool && pool.length >= MIN_POOL;
+
+  window.App.HistoryQuiz = { QUESTION_COUNT, MIN_POOL, canPractice, KINDS, buildQuestions, eligible, personGap, samePerson, mentions, sentencesOf, titleParts, firstSentence };
 })();
