@@ -1318,7 +1318,7 @@ missing features):
       got an `origin` in 8b — see Module 5 notes and 階段 8b); could still have
       `origin` added back to the other ~440 lighter-schema entries if depth matters
       more than volume later
-- [ ] Expand history story library further beyond the current 105 curated items (90 + 15 中二 from 階段 10h, 待審核 — see 歷史故事改版, 階段 8c and 階段 10h)
+- [ ] Expand history story library further beyond the current 105 curated items (90 + 15 中二 from 階段 10h, 已審核並已合併 — see 歷史故事改版, 階段 8c and 階段 10h)
 - [ ] Expand reading passage library further beyond the current 50 curated items (34 + 8 中二 from 階段 10c-1 + 8 中二 from 階段 10c-2 — new 理解/語文 question format — see Module 7 REBUILD, 階段 7 C 批, 階段 10c-1 and 階段 10c-2)
 - [ ] Expand rhetoric practice sentences further beyond the current 280 curated items (200 + 80 中二 from 階段 10d)
 - [ ] Expand punctuation practice items further beyond the current 30 curated items
@@ -1475,7 +1475,7 @@ Modelled on the sibling `english-ops` (`DailyMissions.jsx` / `BadgesScreen.jsx` 
 Pure-node tests for the logic in `src/Storage.jsx` (backup, daily missions, streak / 保護符, badges,
 notices, 測試模式) and for the content files `rhetoricContent.jsx` / `essayContent.jsx` (`content.test.js`). **Optional dev tooling — the app itself still needs no Node, no build step.**
 - **Run all:** `node tests/run-all.js` (from the repo root; Node 18+; no `npm install`; exit code 0 =
-  all passed). Run one file: `node tests/storage.test.js`. Expected today: 15 files, **389 tests** (朗讀控制 365 + 階段 9f: +9 in `history-quiz.test.js`, +1 in `level.test.js` = 375; 階段 10h: +8 in `content.test.js`, +5 in `history-quiz.test.js`, +1 in `level.test.js`).
+  all passed). Run one file: `node tests/storage.test.js`. Expected today: 15 files, **390 tests** (朗讀控制 365 + 階段 9f: +9 in `history-quiz.test.js`, +1 in `level.test.js` = 375; 階段 10h: +8 in `content.test.js`, +5 in `history-quiz.test.js`, +1 in `level.test.js` = 389; 階段 10h 審核後修正: +1 in `content.test.js`).
 - **How it works:** `tests/helpers.js` reads `src/Storage.jsx` (plain JS, no JSX) and runs it in a
   `node:vm` sandbox with a stub `window` / `localStorage` / `URLSearchParams`, exactly as the browser
   loads it, then hands back `window.App.Storage`. `loadStorage({ initial, search })` pre-fills
@@ -1912,7 +1912,7 @@ Changes: `src/HistoryModule.jsx` (程度 selector in the 綜合練習 card, pool
 - **Verified (Playwright, test mode, 820 and 390):** home 中二 selected (note shown, buttons one line, ≥ 44 px, no horizontal overflow); each of the 8 modules opened at 中二: note shown, list / hub non-empty, 開始練習 (or the first passage's 開始問答, or 聆聽練習) works, 練習錯題 works, switching to 小五 inside the module removes the note and shows that level's items; essay patched so every item is s2: no note at 中二 (150 items), the note (「小五內容陸續加入…」) at 小五; console errors 0; the real key `chineseOps:v1` never written.
 
 - **階段 10b (done, 已審核並已合併):** 文言文選讀 now has 8 中二 passages (see "Module 10 details → 階段 10b"); its 中二 list shows them and the fallback note is gone for that module only. The other 7 levelled modules still show the note at 中二 (verified in the browser). `tests/content.test.js` `FILLED_LEVELS` is unchanged on purpose; a separate test checks that 文言文選讀 has all four levels.
-- **階段 10h (待審核, branch `claude/history-s2`):** 歷史故事 has 15 new `s2` stories (105 in all); the 綜合練習 card at 中二 now shows 「由「中二」15 個故事…」 with no fallback note (see "階段 10h" at the end of this file). 標點符號 and 普通話 still show the note at 中二.
+- **階段 10h (已審核並已合併):** 歷史故事 has 15 new `s2` stories (105 in all); the 綜合練習 card at 中二 now shows 「由「中二」15 個故事…」 with no fallback note (see "階段 10h" at the end of this file). 標點符號 and 普通話 still show the note at 中二.
 - **階段 10g (已完成: 第一批、第二批均已審核並已合併; 原先兩項待核對均已確認 — 天淨沙末句標點：已確認句號；兵車行「還戍邊」的「還」拼音：已確認維持 hái):** 詩詞學習 has all 10 planned 中二 poems (7 + 3, see "階段 10g" and "階段 10g 第二批" at the end of this file); its 中二 list shows 10 poems and no fallback note; the 戰爭詩詞 tab of 歷史故事 lists 12 poems (兵車行 and 滿江紅 added). 標點符號 and 普通話 still show the note at 中二.
 - **階段 10f (done, 已審核並已合併):** 成語學習 now has 60 中二 idioms (see "階段 10f" at the end of this file); its 中二 list / practice no longer shows the fallback note. 作文金句 (10e), 修辭手法 (10d), 閱讀理解 (10c) and 文言文選讀 (10b) already have 中二 content; 詩詞, 標點符號 and 普通話 still show the note at 中二.
 - **階段 10e (done, 已審核並已合併):** 作文金句 now has 48 中二 sentences (see "階段 10e" at the end of this file); its 中二 list / practice no longer shows the fallback note. 修辭手法 (10d), 閱讀理解 (10c) and 文言文選讀 (10b) already have 中二 content; 詩詞, 成語, 標點符號 and 普通話 still show the note at 中二.
@@ -2240,7 +2240,7 @@ Changes: `src/classicalProseQuiz.jsx` (new, question generation only — plain J
 - **已知限制：** 暫停後按「繼續」是由該句開頭重讀，不是由停低的字繼續；每段之間有引擎本身的短暫停頓；**未在真 iPad / 真語音上驗證**（Playwright 用假 `speechSynthesis` 驗證畫面與流程，headless 沒有真語音）；**真實 iPad 上 lang 字串（`zh-CN` / `zh_CN` / `zh-Hans-CN` / `yue-HK` …）和語音是否可用仍未驗證，請 Charles 實測並回報畫面上「語音：…」顯示的名稱與 lang**；播放中要換語言須先停止再選。
 - **已知限制（用戶核對後接受，唔處理，只記錄）：** ① 暫停後「繼續」係由該句開頭重讀，不是由停低的字繼續。② 兩部分（暫停／繼續／停止、揀語音）都未喺真 iPad 驗證，要 Charles 實測；請佢回報畫面上「語音：…」顯示嘅語音名稱同 lang。③ `MandarinModule` 嘅 `speak()` 直接調用（聆聽練習自動播放、朗讀／說話練習嘅「播放示範」）冇暫停掣，只係單詞／短句。
 
-## 階段 10h — 歷史故事新增 15 則（用於中二程度）(Dec 2026) — **待審核**（開發分支 `claude/history-s2`，未合併）
+## 階段 10h — 歷史故事新增 15 則（用於中二程度）(Dec 2026) — **已審核並已合併**（Charles 核對 `f157836`，審核後修正 `b05e6a9`，以 fast-forward 合併入 master，390 個測試通過；見本節末「審核後修正」）
 Changes: `src/content/historyContent.jsx` (15 new stories + data tables), `tests/content.test.js`, `tests/history-quiz.test.js`, `tests/level.test.js`, this file. `HistoryModule.jsx`, `historyQuiz.jsx` and every other program file are untouched (the 程度 selector, the pool text 「由「中二」15 個故事…」, the category tabs and counts are all derived from the data). No storage / backup change, no new stored field.
 歷史故事 90 → **105: 戰爭故事 26 / 治國與時代發展 25 / 計謀 26 / 品德與勵志 28; 小五 16 / 小六 40 / 中一 34 / 中二 15**. The 15 new stories are all `level: "s2"`, `source: "史書記載"`, appended after the old 90 (a test pins the SHA-256 of the old 90 stories' JSON, so none of them — nor their `level` — has changed).
 - **`level` 只是程式內部的篩選標記，不是教育局官方分級：** no screen, description or `sourceNote` says a story 「屬於中二」, 「教育局」 or 「中三」 (tested). 中二 pool = 15 = `HistoryQuiz.MIN_POOL`, so a 中二 session asks every one of the 15 stories exactly once. The list page still has no level filter.
@@ -2279,3 +2279,13 @@ Changes: `src/content/historyContent.jsx` (15 new stories + data tables), `tests
   **Mutation-checked (each made the named tests fail, then reverted):** (a) one new story set to `level: "s1"` → `content.test.js`, `history-quiz.test.js` and `level.test.js` all fail (中二 池 15); (b) `correctIndex: 4` → `content.test.js` fails (note: the generator itself then loops, so `history-quiz.test.js` was not run for this one); (c) 「待核」 removed from 昆陽 → `content.test.js` fails.
 - **Verified (Playwright, test mode, home 程度 = 中二, 820 and 390, only `chineseOps:test` written, `chineseOps:v1` never, console errors 0):** 歷史故事 → 綜合練習: 中二 → 「由「中二」15 個故事隨機出 15 題：人物、朝代、先後、啟示和標題。」 with **no 「陸續加入」 fallback note**; 全部 = 105, 小五 16, 小六 40, 中一 34 (texts correct); category tabs 戰爭故事（26）/ 治國與時代發展（25）/ 計謀（26）/ 品德與勵志（28）/ 戰爭詩詞（12）; one 15-question 中二 session finished (result 「答對了 5 / 15 題」, `attempts` +15, `sessions` +1, the 10 wrong-answered stories are in 錯題本 and all `s2`); all 15 new stories opened from their category tab (出處 / 出處說明, 主要人物, 故事道理, 🔊 普通話 / 粵語, 開始問答), each quiz of 3 questions with 4 options completed with a result page; no horizontal overflow, text ≥ 13 px, taps ≥ 44 px. Not verified on a real iPad / the real CDN / the real TTS voices.
 - **未做 / 待你決定:** the 6 待核 originals (西門豹, 張良, 祖逖, 昆陽, 鄧世昌's 《清史稿》 and 鄭成功's source) still need a human check; 鄧世昌's casualty figure (「二百多名」 vs 約 245); the 鄭成功 period label; all new generator-table entries above. The 15 stories are short by design (only listed facts).
+
+### 階段 10h — 審核後修正 (Dec 2026, user review; commit `b05e6a9`, 已合併)
+只改四則故事（`historyContent.jsx`）加一個測試；其餘 11 則新故事和舊 90 則（SHA-256 鎖）一字未動。四處都是「故事寫得比原文多」，一律退回原文有根據的寫法：
+1. **蕭何追韓信** — 「劉邦知道以後，又憤怒又懷疑。」→「劉邦知道以後，責問蕭何為甚麼逃走。」《史記》原文為「且怒且喜」，所以不寫情緒；題目、lesson、sourceNote 本來就沒有憤怒／懷疑字眼。
+2. **季札掛劍** — 「出使晉國」→「出使北方的國家」。「晉國」只見於《新序》；sourceNote 保留「《新序．節士》也記載這件事，但細節稍有不同，故事沒有採用。」並補「《新序》說季札出使晉國，故事沒有採用。」（「晉國」只准出現在這一句）。
+3. **祖逖聞雞起舞** — 「起床舞劍」→「起床起舞」、「從半夜起床練劍」→「從半夜起床起舞」、Q1 「就起床起舞？」；「用船槳敲擊船身」→「敲擊着船槳」（擊楫＝敲擊船槳）。《晉書》原文只寫「起舞」；sourceNote 補「《晉書》原文只寫「起舞」，故事不寫成舞劍」（「舞劍」只准出現在這一句）。
+4. **張良圯橋進履** — 刪去「故意」（story 「老人把鞋子掉到橋下」；Q1 正確選項「把鞋子掉下橋，叫他撿起來」），《史記》沒有寫。
+- **殘留字眼檢查：** 四則的 title／story／lesson／questions／characters／sourceRef 沒有「故意」（張良）、「晉國」（季札）、「舞劍」「練劍」「船身」（祖逖）、「憤怒」「懷疑」（蕭何）；「晉國」和「舞劍」只在 sourceNote 那一句。既有測試沒有寫死舊字眼，不用改任何舊斷言。
+- **新測試**（`content.test.js` 132 → 133，全套 390）：`history 10h 審核後修正`，斷言新句子存在、禁用字眼不存在、兩句 sourceNote 存在、「晉國」在季札 sourceNote 只出現一次。變異檢查：把「故意」放回去，該測試失敗，已還原。
+- **已知限制（照舊，只記錄）：** ① 待核 6 則：西門豹、張良、祖逖、昆陽、鄭成功、鄧世昌（原文／出處仍待人手核對）。② 鄭成功「揆一離開台灣」的細節未核。③ 故事偏短（只寫列明事實，137–229 字）。④ `level` 只是程式內部的篩選標記，不是教育局分級，畫面上不寫「屬於中二」。⑤ 中二池剛好 15 則 ＝ `HistoryQuiz.MIN_POOL`，每節綜合練習會把 15 則全部問一次；日後若刪走任何一則，中二池會少於 15，綜合練習按鈕會停用。
