@@ -1475,7 +1475,7 @@ Modelled on the sibling `english-ops` (`DailyMissions.jsx` / `BadgesScreen.jsx` 
 Pure-node tests for the logic in `src/Storage.jsx` (backup, daily missions, streak / 保護符, badges,
 notices, 測試模式) and for the content files `rhetoricContent.jsx` / `essayContent.jsx` (`content.test.js`). **Optional dev tooling — the app itself still needs no Node, no build step.**
 - **Run all:** `node tests/run-all.js` (from the repo root; Node 18+; no `npm install`; exit code 0 =
-  all passed). Run one file: `node tests/storage.test.js`. Expected today: 14 files, **343 tests**.
+  all passed). Run one file: `node tests/storage.test.js`. Expected today: 15 files, **365 tests**.
 - **How it works:** `tests/helpers.js` reads `src/Storage.jsx` (plain JS, no JSX) and runs it in a
   `node:vm` sandbox with a stub `window` / `localStorage` / `URLSearchParams`, exactly as the browser
   loads it, then hands back `window.App.Storage`. `loadStorage({ initial, search })` pre-fills
@@ -2201,3 +2201,22 @@ Changes: `src/classicalProseQuiz.jsx` (new, question generation only — plain J
   3. 鷸蚌相爭的正確句是該篇唯一以「」」結尾的選項（其他用『』），約佔小五白話題 4%。
   4. 畫蛇添足只有 2 句可用的同篇錯誤句，第 3 個錯誤選項取自塞翁失馬。
 - **Known limits:** pools of 9 always repeat one passage; the < 4-passage state (disabled button) is covered by the unit test only, because every real pool has ≥ 9; 6 of 234 lines are shorter than 8 Han characters and are never title stems.
+
+## 朗讀控制（暫停／停止）及揀語音修正 (Dec 2026) — 待用戶審核（未合併）
+**問題（Charles 在 iPad 實測發現）：** 在歷史故事等畫面撳「🔊 普通話」／「🔊 粵語」後，朗讀由頭讀到尾，無法暫停或停止；長故事尤其煩。`AudioButtons` 是共用元件，所以詩詞、文言文選讀、成語、歷史故事都有同一問題。
+**改動範圍：** `src/speechUtils.jsx`（新增 `splitIntoChunks`、`createSpeechPlayer`，純 JavaScript、不含 React）、`src/AudioButtons.jsx`（只負責畫面）、`tests/speech-player.test.js`（新，22 個測試，`run-all.js` 自動執行）、本檔。`AudioButtons` 的 props 仍是 `text / accent / className`，4 個呼叫方（Poetry / ClassicalProse / Idiom / History）一字未改；`pickMandarinVoice` / `pickCantoneseVoice` / `getVoicesAsync` / `speak()` 未改。
+- **三個狀態：** 閒置 → 兩個 🔊 按鈕（外觀不變）；播放中 → 「⏸ 暫停」「⏹ 停止」＋細字「正在朗讀（普通話）」／「（粵語）」；暫停中 → 「▶ 繼續」「⏹ 停止」＋「已暫停」。細字行永遠佔位（固定高度 20 px，閒置時為空），所以三種狀態下按鈕的位置和大小一致，版面不跳動。按鈕沿用 `InkButton`（≥ 48 px 高）。
+- **做法（不用 `speechSynthesis.pause()` / `resume()`，因為 iOS 上不穩定）：** 全文按 `。！？；` 和換行切成句子（緊接的 」』”’）) 留在原句），沒有可讀字的碎片（「……」、單獨的 」、空白）併入相鄰一句；超過 60 字的句子再按 `，、` 切，並把小片段湊到 ≤ 60 字；切完的 chunks 接回去必須等於原文，不得有空 chunk（測試用全部歷史故事 / 詩詞 / 文言文 / 成語的真實文字驗證）。一段一段排隊朗讀（每段 `rate 0.85`，語音選擇與以前相同），也順便避免 iOS / Chrome 長文本中途斷掉。
+  **暫停 = `cancel()` 當前段並記住段落 index；繼續 = 由該段開頭重新讀起；停止 = `cancel()`、index 歸零、回到閒置；讀完最後一段自動回到閒置。** 引擎真正報錯（非 cancel 引起）時也回到閒置，不會重試或跳段。
+- **舊段落遲到的 `onend` / `onerror`（iOS / Chrome 的常見 race）：** 每次 cancel 都令代數 `gen++`，每段 utterance 記住自己建立時的代數；代數不符的 `onend` / `onerror` 一律忽略，不會被誤當成「讀完」而跳去下一段（`cancel()` 本身會令引擎對舊段報 error）。player 亦保留對當前 utterance 的引用，避免被垃圾回收而收不到 `onend`。
+- **自動停止：** 元件 unmount（返回、換頁、切換篇章／故事）→ `destroy()`：cancel 朗讀、移除監聽、清除 `onState`，之後任何遲到的 callback 都不會更新畫面；`text` 改變 → `stop()`；`pagehide` 及 `visibilitychange` 變 `hidden` → `stop()`（只在非閒置時才掛監聽，停止時移除）。閒置的 player 被 destroy 不會 cancel 別人的朗讀。
+- **同一時間只有一個朗讀：** 模組內 `activePlayer`；任何 player `play()` / `resume()` 時先 `stop()` 舊的，舊的 AudioButtons 回到閒置（含暫停中的舊 player，之後也不能「繼續」蓋過新的）。
+- **全庫仍直接呼叫 `speak()` 的地方（本次不改）：** `MandarinModule.jsx:123`（聆聽練習，題目切換時自動播放 `q.item.hanzi`，單詞）和 `:504`（朗讀／說話練習 `SpeechDrill` 的「播放示範」，單詞或短句）。兩處都是一個詞或一句，無暫停需求；`speak()` 內會 `cancel()`，所以它們不會與 `AudioButtons` 同屏同時朗讀。Cangjie 模組冇用 `speak()`。
+- **測試（`tests/speech-player.test.js`，15 個）：** 用假 `speechSynthesis` / `SpeechSynthesisUtterance`（可模擬 cancel 後遲到的 `onend` / `onerror`）測切句（多種標點、長句、真實內容）、play → 逐段 → idle、pause → resume 由同一段重讀（不跳、不重頭）、stop、同時只有一個、destroy、pagehide / 隱藏分頁、舊段 callback 遲到。環境變數 `SPEECH_UTILS_FILE` 可指向突變副本。變異檢查（每個都令測試失敗，之後還原）：拿走 `onend` 的舊代數保護、拿走 `onerror` 的舊代數保護、拿走 destroy 的 cancel、「繼續」改成跳到下一段。
+- **揀語音（追加修正：撳「🔊 普通話」卻讀出粵語）：** 成因：舊 `pickMandarinVoice` 揀不到 zh-CN 就退而求其次揀「任何 zh* 語音」（可能是 zh-HK 粵語）；`pickCantoneseVoice` 同樣會退到普通話語音而畫面沒提示；`AudioButtons` 在 mount 時把語音清單存入 state，撳掣時清單仍是空的（iOS 常見）就變成 `voice = null`，由系統預設語音決定。現在：
+  - 語言字串先正規化（小寫、`_` → `-`）。**普通話：** `zh-cn` / `zh-hans-cn` / `cmn-cn` 優先 → `zh-tw` / `cmn-tw`（台灣國語）→ 其他中文語音（`zh`、`cmn-*` 等）；**絕不揀粵語語音**（lang 含 `hk` / `yue` / `canton`，或 name 含 Sin-Ji / Sinji / Aasing / 粵 / 廣東 / Cantonese），揀不到回傳 `null`。**粵語：** `zh-hk` → `yue-*` / `zh-yue` → 其他 lang 或名稱屬粵語的語音；**不再退而求其次用普通話**，揀不到回傳 `null`。非 zh / yue / cmn 語音一律忽略；語音物件原樣返回，`name` / `lang` 不改寫。（`MandarinModule` 的聆聽／朗讀練習也用 `pickMandarinVoice`，所以它也不會再揀到粵語語音；揀不到時照舊以 `zh-CN` 朗讀。）
+  - **撳掣當刻才取清單：** `SpeechUtils.withVoices(cb)`——清單已載入就同步呼叫 `cb`（iOS 要求 `speak()` 在點擊事件內），否則等 `voiceschanged` 或 `getVoicesAsync()` 的 1 秒 timeout；不再用 mount 時的舊清單。
+  - **缺語音提示（只在撳掣後出現，停止／讀完後保留到下次撳掣，下次揀到語音就清除）：** 揀不到時仍用 `utter.lang = "zh-CN"`（粵語為 `"zh-HK"`）嘗試朗讀，並在按鈕下方顯示「此裝置未找到普通話語音，朗讀可能不是普通話。可到 設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文 下載。」／「此裝置未找到粵語語音，朗讀可能不是粵語。可到 設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文 下載粵語語音。」
+  - **語音名稱行（播放中、暫停中顯示，14 px，方便在 iPad 排錯）：** 「語音：Tingting（zh-CN）」（原樣顯示 `name`、`lang`）；沒有揀到語音時顯示「語音：系統預設（zh-CN）」。與「正在朗讀（普通話）」分成兩行（避免 390 闊度折行令版面跳動）。
+  - **測試：** `tests/speech-player.test.js` 另有 7 個（共 22 個）：清單 zh-CN+zh-HK+zh-TW（任何次序）、只有 zh-HK、只有 zh-CN、只有 zh-TW、`zh_CN` / `zh_HK` / `yue-HK` / `zh-yue` / `zh-Hans-CN` / `cmn-*` / 名稱含 Sin-Ji 等、空清單與非中文語音、語音物件原樣；`withVoices` 在清單最初為空、之後載入時用新清單。變異檢查（各令測試失敗後還原）：普通話可揀粵語語音、粵語退而求其次用普通話語音。
+- **已知限制：** 暫停後按「繼續」是由該句開頭重讀，不是由停低的字繼續；每段之間有引擎本身的短暫停頓；**未在真 iPad / 真語音上驗證**（Playwright 用假 `speechSynthesis` 驗證畫面與流程，headless 沒有真語音）；**真實 iPad 上 lang 字串（`zh-CN` / `zh_CN` / `zh-Hans-CN` / `yue-HK` …）和語音是否可用仍未驗證，請 Charles 實測並回報畫面上「語音：…」顯示的名稱與 lang**；播放中要換語言須先停止再選。
