@@ -2202,7 +2202,7 @@ Changes: `src/classicalProseQuiz.jsx` (new, question generation only — plain J
   4. 畫蛇添足只有 2 句可用的同篇錯誤句，第 3 個錯誤選項取自塞翁失馬。
 - **Known limits:** pools of 9 always repeat one passage; the < 4-passage state (disabled button) is covered by the unit test only, because every real pool has ≥ 9; 6 of 234 lines are shorter than 8 Han characters and are never title stems.
 
-## 朗讀控制（暫停／停止）及揀語音修正 (Dec 2026) — 待用戶審核（未合併）
+## 朗讀控制（暫停／停止）及揀語音修正 (Dec 2026) — 已審核並已合併（Charles 核對 `03ea925` 後以 fast-forward 合併入 master，Pages 部署成功，365 個測試在 master 通過）
 **問題（Charles 在 iPad 實測發現）：** 在歷史故事等畫面撳「🔊 普通話」／「🔊 粵語」後，朗讀由頭讀到尾，無法暫停或停止；長故事尤其煩。`AudioButtons` 是共用元件，所以詩詞、文言文選讀、成語、歷史故事都有同一問題。
 **改動範圍：** `src/speechUtils.jsx`（新增 `splitIntoChunks`、`createSpeechPlayer`，純 JavaScript、不含 React）、`src/AudioButtons.jsx`（只負責畫面）、`tests/speech-player.test.js`（新，22 個測試，`run-all.js` 自動執行）、本檔。`AudioButtons` 的 props 仍是 `text / accent / className`，4 個呼叫方（Poetry / ClassicalProse / Idiom / History）一字未改；`pickMandarinVoice` / `pickCantoneseVoice` / `getVoicesAsync` / `speak()` 未改。
 - **三個狀態：** 閒置 → 兩個 🔊 按鈕（外觀不變）；播放中 → 「⏸ 暫停」「⏹ 停止」＋細字「正在朗讀（普通話）」／「（粵語）」；暫停中 → 「▶ 繼續」「⏹ 停止」＋「已暫停」。細字行永遠佔位（固定高度 20 px，閒置時為空），所以三種狀態下按鈕的位置和大小一致，版面不跳動。按鈕沿用 `InkButton`（≥ 48 px 高）。
@@ -2220,3 +2220,4 @@ Changes: `src/classicalProseQuiz.jsx` (new, question generation only — plain J
   - **語音名稱行（播放中、暫停中顯示，14 px，方便在 iPad 排錯）：** 「語音：Tingting（zh-CN）」（原樣顯示 `name`、`lang`）；沒有揀到語音時顯示「語音：系統預設（zh-CN）」。與「正在朗讀（普通話）」分成兩行（避免 390 闊度折行令版面跳動）。
   - **測試：** `tests/speech-player.test.js` 另有 7 個（共 22 個）：清單 zh-CN+zh-HK+zh-TW（任何次序）、只有 zh-HK、只有 zh-CN、只有 zh-TW、`zh_CN` / `zh_HK` / `yue-HK` / `zh-yue` / `zh-Hans-CN` / `cmn-*` / 名稱含 Sin-Ji 等、空清單與非中文語音、語音物件原樣；`withVoices` 在清單最初為空、之後載入時用新清單。變異檢查（各令測試失敗後還原）：普通話可揀粵語語音、粵語退而求其次用普通話語音。
 - **已知限制：** 暫停後按「繼續」是由該句開頭重讀，不是由停低的字繼續；每段之間有引擎本身的短暫停頓；**未在真 iPad / 真語音上驗證**（Playwright 用假 `speechSynthesis` 驗證畫面與流程，headless 沒有真語音）；**真實 iPad 上 lang 字串（`zh-CN` / `zh_CN` / `zh-Hans-CN` / `yue-HK` …）和語音是否可用仍未驗證，請 Charles 實測並回報畫面上「語音：…」顯示的名稱與 lang**；播放中要換語言須先停止再選。
+- **已知限制（用戶核對後接受，唔處理，只記錄）：** ① 暫停後「繼續」係由該句開頭重讀，不是由停低的字繼續。② 兩部分（暫停／繼續／停止、揀語音）都未喺真 iPad 驗證，要 Charles 實測；請佢回報畫面上「語音：…」顯示嘅語音名稱同 lang。③ `MandarinModule` 嘅 `speak()` 直接調用（聆聽練習自動播放、朗讀／說話練習嘅「播放示範」）冇暫停掣，只係單詞／短句。
