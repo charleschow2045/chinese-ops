@@ -1643,12 +1643,12 @@ const PO_PUNC = /[，。？！：；、「」]/g;
 const poHanzi = (l) => l.replace(PO_PUNC, "").length;
 const poSyllables = (py) => py.replace(PO_PUNC, "").split(/\s+/).filter(Boolean).length;
 
-t("階段 10g: 詩詞 has 84 poems (74 + 7 中二 of the first batch + 3 of the second); per-level counts add up, every level tag is known, ids and titles are unique", () => {
-  assert.strictEqual(POETRY.length, 84);
+t("階段 10g／10i: 詩詞 has 97 poems (84 + 13 of 階段 10i: 9 p5 + 4 p6); per-level counts add up, every level tag is known, ids and titles are unique", () => {
+  assert.strictEqual(POETRY.length, 97);
   const n = {};
   POETRY.forEach((p) => { assert.ok(LEVELS.includes(p.level), p.id + " " + p.level); n[p.level] = (n[p.level] || 0) + 1; });
-  assert.strictEqual(Object.values(n).reduce((a, b) => a + b, 0), 84);
-  assert.deepStrictEqual({ p5: n.p5, p6: n.p6, s1: n.s1, s2: n.s2 }, { p5: 11, p6: 30, s1: 33, s2: 10 });
+  assert.strictEqual(Object.values(n).reduce((a, b) => a + b, 0), 97);
+  assert.deepStrictEqual({ p5: n.p5, p6: n.p6, s1: n.s1, s2: n.s2 }, { p5: 20, p6: 34, s1: 33, s2: 10 });
   assert.strictEqual(new Set(POETRY.map((p) => p.id)).size, POETRY.length);
   assert.strictEqual(new Set(POETRY.map((p) => p.title)).size, POETRY.length);
   for (const lv of [...FILLED_LEVELS, "s2"]) assert.ok(POETRY.some((p) => p.level === lv), `詩詞 has no ${lv} poem`);
@@ -1957,5 +1957,148 @@ t("階段 10g 第二批審核後修正: the 戰爭詩詞 tab list is 12 poems �
   assert.strictEqual(Array.from(HI.HISTORY_POEM_STORY_LINKS).filter((l) => ids.slice(0, 0).concat(["bing-che-xing", "man-jiang-hong-nu-fa-chong-guan"]).includes(l.poemId)).length, 0);
 });
 
+
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// 階段 10i — 詩詞新增 13 首（9 首 p5、4 首 p6）。level 只是程式內部的篩選標記，不是教育局官方分級。
+const POETRY_10I = {
+  "jiang-nan": { title: "江南", author: "佚名", dynasty: "漢", level: "p5", form: "樂府民歌", n: 7 },
+  "qi-bu-shi": { title: "七步詩", author: "曹植", dynasty: "三國", level: "p5", form: "五言古詩", n: 6 },
+  "yong-e": { title: "詠鵝", author: "駱賓王", dynasty: "唐", level: "p5", form: "五言古詩", n: 4 },
+  "hui-xiang-ou-shu": { title: "回鄉偶書（其一）", author: "賀知章", dynasty: "唐", level: "p5", form: "七言絕句", n: 4 },
+  "jin-lu-yi": { title: "金縷衣", author: "杜秋娘", dynasty: "唐", level: "p5", form: "七言絕句", n: 4 },
+  "feng": { title: "蜂", author: "羅隱", dynasty: "唐", level: "p5", form: "七言絕句", n: 4 },
+  "xiao-chi": { title: "小池", author: "楊萬里", dynasty: "宋", level: "p5", form: "七言絕句", n: 4 },
+  "hua-ji": { title: "畫雞", author: "唐寅", dynasty: "明", level: "p5", form: "七言絕句", n: 4 },
+  "yong-xue": { title: "詠雪", author: "鄭燮", dynasty: "清", level: "p5", form: "七言絕句", n: 4 },
+  "song-yuan-er-shi-an-xi": { title: "送元二使安西", author: "王維", dynasty: "唐", level: "p6", form: "七言絕句", n: 4 },
+  "ke-zhi": { title: "客至", author: "杜甫", dynasty: "唐", level: "p6", form: "七言律詩", n: 8 },
+  "shi-hui-yin": { title: "石灰吟", author: "于謙", dynasty: "明", level: "p6", form: "七言絕句", n: 4 },
+  "ming-ri-ge": { title: "明日歌", author: "錢福", dynasty: "明", level: "p6", form: "雜言古詩", n: 10 },
+};
+const POETRY_NEW13 = POETRY.slice(84);
+const POETRY_OLD84_SHA256 = "9ad284eff7e5bdec6522e1fc663c30e751de0d5f9dc0394b42342020ef591868";
+
+t("階段 10i: the old 84 poems are untouched (SHA-256 of their JSON, order and level included) and the 13 new ones are appended after them", () => {
+  const crypto = require("crypto");
+  assert.strictEqual(crypto.createHash("sha256").update(JSON.stringify(POETRY.slice(0, 84))).digest("hex"), POETRY_OLD84_SHA256);
+  assert.deepStrictEqual(Array.from(POETRY_NEW13.map((p) => p.id)), Object.keys(POETRY_10I));
+});
+
+t("階段 10i: 13 new poems — 9 p5 + 4 p6 with the agreed id / title / author / dynasty / level / form; none is s1 / s2; ids and titles unique in the whole library", () => {
+  assert.strictEqual(POETRY_NEW13.length, 13);
+  for (const p of POETRY_NEW13) {
+    const w = POETRY_10I[p.id];
+    assert.ok(w, p.id);
+    assert.strictEqual(p.type, "poem");
+    for (const k of ["title", "author", "dynasty", "level", "form"]) assert.strictEqual(p[k], w[k], p.id + " " + k);
+    assert.strictEqual(p.lines.length, w.n, p.id + " line count");
+  }
+  assert.strictEqual(POETRY_NEW13.filter((p) => p.level === "p5").length, 9);
+  assert.strictEqual(POETRY_NEW13.filter((p) => p.level === "p6").length, 4);
+  assert.strictEqual(new Set(POETRY.map((p) => p.id)).size, 97);
+  assert.strictEqual(new Set(POETRY.map((p) => p.title)).size, 97);
+});
+
+t("階段 10i: lines / pinyin equal length, one pinyin syllable per Chinese character, each pinyin line ends with the same punctuation mark as its line; no 「……」", () => {
+  for (const p of POETRY_NEW13) {
+    assert.strictEqual(p.pinyin.length, p.lines.length, p.id);
+    p.lines.forEach((l, i) => {
+      assert.strictEqual(poSyllables(p.pinyin[i]), poHanzi(l), `${p.id} line ${i + 1}: ${l} / ${p.pinyin[i]}`);
+      assert.ok(/[，。？！：；]$/.test(l), `${p.id} line ${i + 1} must end with punctuation`);
+      assert.strictEqual(l.slice(-1), p.pinyin[i].slice(-1), `${p.id} line ${i + 1}`);
+      assert.ok(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüǹńň]/.test(p.pinyin[i]) || /\b(le|de|me)\b/.test(p.pinyin[i]), `${p.id} line ${i + 1} has no tone mark`);
+    });
+    assert.ok(!p.lines.some((l) => l.includes("……")), p.id);
+  }
+});
+
+t("階段 10i: every new poem has all fields (explanation / translation / background / meaningQuiz, meaningQuiz differs from explanation); 3–6 annotations, term occurs in the lines, no two meanings of one poem share a two-character word; NO jyutping", () => {
+  const bigrams = (s) => { const r = new Set(); const x = s.replace(PO_PUNC, ""); for (let i = 0; i + 2 <= x.length; i++) r.add(x.slice(i, i + 2)); return r; };
+  for (const p of POETRY_NEW13) {
+    for (const k of ["explanation", "translation", "background", "meaningQuiz"]) assert.ok(typeof p[k] === "string" && p[k].length >= 10, p.id + " " + k);
+    assert.notStrictEqual(p.meaningQuiz, p.explanation, p.id);
+    assert.ok(p.annotations.length >= 3 && p.annotations.length <= 6, p.id + " annotations " + p.annotations.length);
+    const all = p.lines.join("");
+    p.annotations.forEach((a) => {
+      assert.ok(all.includes(a.term), `${p.id}: term ${a.term} not in lines`);
+      assert.ok(a.meaning && a.meaning.length >= 2, `${p.id} ${a.term}`);
+      assert.ok(!("jyutping" in a), `${p.id} ${a.term}: no jyutping may be added without a verified reading`);
+    });
+    assert.strictEqual(new Set(p.annotations.map((a) => a.term)).size, p.annotations.length, p.id);
+    for (let i = 0; i < p.annotations.length; i++) for (let j = i + 1; j < p.annotations.length; j++) {
+      const A = bigrams(p.annotations[i].meaning);
+      for (const g of bigrams(p.annotations[j].meaning)) assert.ok(!A.has(g), `${p.id}: meanings of ${p.annotations[i].term} and ${p.annotations[j].term} share "${g}"`);
+    }
+  }
+  assert.ok(!JSON.stringify(POETRY_NEW13).includes("jyutping"));
+});
+
+t("階段 10i: 書面語 — no colloquial Cantonese, 「同」 only in ordinary compounds, no 「中三」 and no claim of a level / 教育局 grading anywhere in the explanatory text", () => {
+  const colloquial = /呢個|咩|嘅|咗|唔|喺|哋|嘢|啲|佢|冇|乜|嚟|點解|邊個|而家|即刻|嗰|咁|好似/;
+  for (const p of POETRY_NEW13) {
+    const own = [p.explanation, p.translation, p.background, p.meaningQuiz, ...p.annotations.map((a) => a.meaning)].join("|");
+    assert.ok(!colloquial.test(own), p.id + ": " + (own.match(colloquial) || [])[0]);
+    const tongs = own.replace(/同(學|時|情|等|樣|一|類|鄉|窗|意|是)|同「|相同|共同|不同|如同|一視同仁/g, "");
+    assert.ok(!tongs.includes("同"), p.id + ": 同 used outside an ordinary compound");
+    assert.ok(!/中二|中三|小五|小六|中一|教育局|指定|屬於/.test(own), p.id + ": the text must not claim a level / 教育局 grading");
+  }
+  assert.ok(!JSON.stringify(POETRY).includes("中三"));
+});
+
+t("階段 10i: the settled wording (the 教育局 printed wording as far as it could be seen; variants are recorded in the 背景, not used in the lines)", () => {
+  const get = (id) => POETRY.find((p) => p.id === id);
+  const L = (id) => get(id).lines.join("");
+  assert.strictEqual(L("jiang-nan"), "江南可採蓮，蓮葉何田田。魚戲蓮葉間。魚戲蓮葉東，魚戲蓮葉西，魚戲蓮葉南，魚戲蓮葉北。");
+  assert.strictEqual(L("qi-bu-shi"), "煮豆持作羹，漉豉以為汁。萁在釜下燃，豆在釜中泣。本是同根生，相煎何太急？"); // 六句版本，不是四句的「煮豆燃豆萁」
+  assert.ok(!L("qi-bu-shi").includes("燃豆萁"));
+  assert.strictEqual(L("yong-e"), "鵝鵝鵝，曲項向天歌。白毛浮綠水，紅掌撥清波。");
+  assert.strictEqual(L("hui-xiang-ou-shu"), "少小離家老大回，鄉音無改鬢毛衰。兒童相見不相識，笑問客從何處來？"); // 鬢毛衰（非「摧」）
+  assert.strictEqual(L("jin-lu-yi"), "勸君莫惜金縷衣，勸君惜取少年時！花開堪折直須折，莫待無花空折枝。");
+  assert.strictEqual(L("feng"), "不論平地與山尖，無限風光盡被占。採得百花成蜜後，為誰辛苦為誰甜！");
+  assert.strictEqual(L("xiao-chi"), "泉眼無聲惜細流，樹陰照水愛晴柔。小荷才露尖尖角，早有蜻蜓立上頭。");
+  assert.strictEqual(L("hua-ji"), "頭上紅冠不用裁，滿身雪白走將來。平生不敢輕言語，一叫千門萬戶開。");
+  assert.strictEqual(L("yong-xue"), "一片兩片三四片，五六七八九十片。千片萬片無數片，飛入梅花都不見。"); // 梅花（不是「蘆花」）
+  assert.ok(get("yong-xue").background.includes("蘆花"));
+  assert.strictEqual(L("song-yuan-er-shi-an-xi"), "渭城朝雨裛輕塵，客舍青青柳色新。勸君更盡一杯酒，西出陽關無故人。"); // 裛（不是「浥」）
+  assert.strictEqual(L("ke-zhi"), "舍南舍北皆春水，但見群鷗日日來。花徑不曾緣客掃，蓬門今始為君開。盤飧市遠無兼味，樽酒家貧只舊醅。肯與鄰翁相對飲，隔籬呼取盡餘杯。");
+  assert.strictEqual(L("shi-hui-yin"), "千錘萬擊出深山，烈火焚燒若等閑。粉骨碎身全不怕，要留清白在人間。"); // 擊 / 閑 / 全
+  assert.strictEqual(L("ming-ri-ge"), "明日復明日，明日何其多！我生待明日，萬事成蹉跎。世人苦被明日累，春去秋來老將至。朝看水東流，暮看日西墜。百年明日能幾何？請君聽我明日歌。"); // 苦被（不是「若被」）
+  assert.ok(get("ming-ri-ge").background.includes("世人若被明日累"));
+  assert.ok(get("qi-bu-shi").background.includes("四句"));
+  assert.ok(get("shi-hui-yin").background.includes("千錘萬鑿"));
+});
+
+t("階段 10i: pinyin of the polyphones / tone changes (豉 chǐ, 衰 cuī, 裛 yì, 累 lěi, 一 sandhi, 不 sandhi, 朝 zhāo, 將 jiāng, 樽 zūn)", () => {
+  const py = (id) => POETRY.find((p) => p.id === id).pinyin.join(" ");
+  assert.ok(py("qi-bu-shi").includes("lù chǐ yǐ wéi zhī"));
+  assert.ok(py("hui-xiang-ou-shu").includes("bìn máo cuī") && py("hui-xiang-ou-shu").includes("Shào xiǎo"));
+  assert.ok(py("song-yuan-er-shi-an-xi").includes("zhāo yǔ yì qīng chén") && py("song-yuan-er-shi-an-xi").includes("yì bēi jiǔ"));
+  assert.ok(py("ming-ri-ge").includes("míng rì lěi") && py("ming-ri-ge").includes("lǎo jiāng zhì") && py("ming-ri-ge").includes("zhāo kàn"));
+  assert.ok(py("yong-xue").includes("Yí piàn") && py("yong-xue").includes("bú jiàn"));
+  assert.ok(py("hua-ji").includes("zǒu jiāng lái") && py("hua-ji").includes("yí jiào"));
+  assert.ok(py("ke-zhi").includes("zūn jiǔ") && py("ke-zhi").includes("pán sūn") && py("ke-zhi").includes("jiù pēi"));
+  assert.ok(py("shi-hui-yin").includes("quán bú pà"));
+  assert.ok(py("yong-e").startsWith("É é é"));
+});
+
+t("階段 10i: 作者 / 朝代 data — 佚名 only for 江南 (never asked an 作者題 / 朝代題), every other new poem has a named author; the old 84 level counts are unchanged and the new level counts are 20 / 34 / 33 / 10", () => {
+  assert.deepStrictEqual(Array.from(POETRY_NEW13.filter((p) => p.author === "佚名").map((p) => p.id)), ["jiang-nan"]);
+  const n = {};
+  POETRY.forEach((p) => { n[p.level] = (n[p.level] || 0) + 1; });
+  assert.deepStrictEqual({ p5: n.p5, p6: n.p6, s1: n.s1, s2: n.s2 }, { p5: 20, p6: 34, s1: 33, s2: 10 });
+  const old = POETRY.slice(0, 84);
+  const c = {};
+  old.forEach((p) => { c[p.level] = (c[p.level] || 0) + 1; });
+  assert.deepStrictEqual({ p5: c.p5, p6: c.p6, s1: c.s1, s2: c.s2 }, { p5: 11, p6: 30, s1: 33, s2: 10 });
+});
+
+t("階段 10i: 戰爭詩詞 list of 歷史故事 is unchanged (12 poems) and holds none of the 13 new poems", () => {
+  const H = loadContent("historyContent.jsx");
+  const ids = Array.from(H.HISTORY_WAR_POEM_IDS);
+  assert.strictEqual(ids.length, 12);
+  for (const id of Object.keys(POETRY_10I)) assert.ok(!ids.includes(id), id);
+  for (const l of H.HISTORY_POEM_STORY_LINKS) assert.ok(!(l.poemId in POETRY_10I), l.poemId);
+});
 
 t.done();

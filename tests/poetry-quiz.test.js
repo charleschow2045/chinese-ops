@@ -611,4 +611,133 @@ t("朝代 borders (階段 10g review): 陶淵明 (晉) never gets 宋 or 南北�
   assert.deepStrictEqual(Array.from(new Set(ITEMS.filter((p) => p.dynasty === "晉").map((p) => p.author))), ["陶淵明"]);
 });
 
+// ---------------------------------------------------------------- 階段 10i — 13 new poems (9 p5 + 4 p6)
+const NEW13 = ITEMS.slice(84);
+const POOL_20 = ITEMS.filter((p) => p.level === "p5");
+const POOL_34 = ITEMS.filter((p) => p.level === "p6");
+
+t("階段 10i: pools — 小五 20 / 小六 34 / 全部 97, and the 13 new poems sit in them (9 + 4)", () => {
+  assert.strictEqual(ITEMS.length, 97);
+  assert.strictEqual(POOL_20.length, 20);
+  assert.strictEqual(POOL_34.length, 34);
+  assert.strictEqual(NEW13.length, 13);
+  assert.strictEqual(NEW13.filter((p) => POOL_20.includes(p)).length, 9);
+  assert.strictEqual(NEW13.filter((p) => POOL_34.includes(p)).length, 4);
+});
+
+t("階段 10i: 500 sessions per pool (小五 20 / 小六 34 / 全部 97): 15 questions, every kind at least twice, never the same kind twice in a row, 4 distinct non-empty options, 0 violations of one defensible answer, answer slots evenly spread", () => {
+  for (const [name, pool] of [["小五", POOL_20], ["小六", POOL_34], ["全部", ITEMS]]) {
+    const slots = [0, 0, 0, 0];
+    let bad = [];
+    const seenNew = new Set();
+    for (let r = 0; r < 500; r++) {
+      const qs = Q.buildQuestions(pool, 15);
+      assert.strictEqual(qs.length, 15, name);
+      const counts = {};
+      qs.forEach((q, i) => {
+        counts[q.kind] = (counts[q.kind] || 0) + 1;
+        if (i > 0) assert.notStrictEqual(q.kind, qs[i - 1].kind, name + " kind twice in a row");
+        assert.strictEqual(q.options.length, 4, name);
+        assert.strictEqual(new Set(q.options).size, 4, name);
+        assert.ok(q.options.every((o) => o && o !== "……"), name);
+        slots[q.correctIndex]++;
+        if (NEW13.some((p) => p.id === q.itemId)) seenNew.add(q.itemId);
+      });
+      KINDS.forEach((k) => assert.ok(counts[k] >= 2, `${name}: ${k} ${counts[k]}`));
+      if (bad.length < 5) bad = bad.concat(sessionProblems(qs, ITEMS));
+    }
+    assert.deepStrictEqual(bad.slice(0, 5), [], name);
+    const total = slots.reduce((a, b) => a + b, 0);
+    slots.forEach((n, i) => assert.ok(n / total > 0.2 && n / total < 0.3, `${name}: answer slot ${i} share ${(n / total).toFixed(3)}`));
+    const expectNew = name === "小五" ? 9 : name === "小六" ? 4 : 13;
+    assert.strictEqual(seenNew.size, expectNew, `${name}: new poems met in 500 sessions`);
+  }
+});
+
+t("階段 10i: every new poem on its own (練習錯題 style, 600 sessions each) gives only valid questions with its own itemId; every kind it can have is produced; 江南 (佚名) never gets 作者題 / 朝代題, the other 12 get all seven kinds", () => {
+  for (const p of NEW13) {
+    const seen = new Set();
+    let bad = [];
+    for (let r = 0; r < 600 && bad.length < 3; r++) {
+      const qs = Q.buildQuestions(ITEMS, 15, [p]);
+      qs.forEach((q) => { assert.strictEqual(q.itemId, p.id); seen.add(q.kind); });
+      bad = bad.concat(sessionProblems(qs, ITEMS));
+    }
+    assert.deepStrictEqual(bad.slice(0, 3), [], p.id);
+    const want = p.author === "佚名" ? KINDS.filter((k) => k !== "author" && k !== "dynasty") : KINDS;
+    assert.deepStrictEqual(Array.from(seen).sort(), Array.from(want).sort(), p.id);
+  }
+});
+
+t("階段 10i: 江南 (「魚戲蓮葉」 pattern lines) — the lines are all different, next-line gives the one real follower, no wrong option is a line of 江南, fill never blanks a repeated line, 詩句配詩題 never asks a line of another poem", () => {
+  const jn = byId["jiang-nan"];
+  assert.strictEqual(new Set(jn.lines).size, jn.lines.length);
+  const lc = lineCount(ITEMS);
+  jn.lines.forEach((l) => assert.strictEqual(lc.get(l), 1, l));
+  const stems = Q.nextLineStems(jn);
+  assert.ok(stems.length >= 5);
+  let nl = 0, fill = 0, lt = 0;
+  for (let r = 0; r < 800; r++) {
+    for (const q of Q.buildQuestions(ITEMS, 15, [jn])) {
+      if (q.kind === "next-line") {
+        nl++;
+        const i = jn.lines.indexOf(q.stem);
+        assert.ok(i >= 0 && i + 1 < jn.lines.length);
+        assert.strictEqual(q.options[q.correctIndex], jn.lines[i + 1]);
+        q.options.filter((_, k) => k !== q.correctIndex).forEach((w) => assert.ok(!jn.lines.includes(w), "江南 line offered as wrong: " + w));
+      }
+      if (q.kind === "fill") {
+        fill++;
+        assert.strictEqual(jn.lines.filter((l) => l === jn.lines[q.blankIndex]).length, 1);
+        q.options.filter((_, k) => k !== q.correctIndex).forEach((w) => assert.ok(!jn.lines.includes(w), "江南 line offered as wrong: " + w));
+      }
+      if (q.kind === "line-title") {
+        lt++;
+        assert.ok(jn.lines.includes(q.stem) && !q.stem.includes("江南"));
+        assert.strictEqual(q.options[q.correctIndex], "《江南》");
+      }
+    }
+  }
+  assert.ok(nl > 100 && fill > 100 && lt > 100, `江南 samples: ${nl} / ${fill} / ${lt}`);
+});
+
+t("階段 10i: near-repeat poems 七步詩 (豆 / 釜) and 明日歌 (明日 in nearly every line) — every line occurs once, each kind gives exactly one defensible answer over 1500 sessions each", () => {
+  for (const id of ["qi-bu-shi", "ming-ri-ge"]) {
+    const p = byId[id];
+    assert.strictEqual(new Set(p.lines).size, p.lines.length, id);
+    let bad = [];
+    for (let r = 0; r < 1500 && bad.length < 3; r++) bad = bad.concat(sessionProblems(Q.buildQuestions(ITEMS, 15, [p]), ITEMS));
+    assert.deepStrictEqual(bad.slice(0, 3), [], id);
+  }
+  // 明日歌's title word 明日歌 occurs only in its last line, which is therefore never a 詩句配詩題 stem
+  for (let r = 0; r < 800; r++) for (const q of Q.buildQuestions(ITEMS, 15, [byId["ming-ri-ge"]])) if (q.kind === "line-title") assert.ok(!q.stem.includes("明日歌"));
+});
+
+t("朝代 borders (階段 10i): 曹植 (三國, born in 東漢) never gets 漢 as a wrong option, 羅隱 (唐, died in the 五代 period) never gets 五代; 三國 and 五代 are still normal wrong options for other authors", () => {
+  for (const [id, dyn, banned] of [["qi-bu-shi", "三國", "漢"], ["feng", "唐", "五代"]]) {
+    let asked = 0;
+    for (let r = 0; r < 1500; r++) for (const q of Q.buildQuestions(ITEMS, 15, [byId[id]])) {
+      if (q.kind !== "dynasty") continue;
+      asked++;
+      assert.strictEqual(q.options[q.correctIndex], dyn);
+      assert.ok(!q.options.includes(banned), `${id}: ${banned} offered`);
+      assert.strictEqual(new Set(q.options).size, 4);
+    }
+    assert.ok(asked > 300, id);
+  }
+  let others = 0;
+  for (let r = 0; r < 1500; r++) for (const q of Q.buildQuestions(ITEMS, 15)) if (q.kind === "dynasty" && q.itemId !== "qi-bu-shi" && q.options.includes("三國")) others++;
+  assert.ok(others > 0);
+  // no other author of the library lived across 漢 / 三國 or 唐 / 五代 (五代 = 李煜 only, 三國 = 曹植 only)
+  assert.deepStrictEqual(Array.from(new Set(ITEMS.filter((p) => p.dynasty === "三國").map((p) => p.author))), ["曹植"]);
+  assert.deepStrictEqual(Array.from(new Set(ITEMS.filter((p) => p.dynasty === "五代").map((p) => p.author))), ["李煜"]);
+});
+
+t("體裁標籤 (階段 10i): the new form 「雜言古詩」 (明日歌) is drawn as a pill by PoetryModule (it contains 古詩); the quiz never reads `form`", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "src", "PoetryModule.jsx"), "utf8");
+  assert.ok(/f\.includes\("古詩"\)/.test(src));
+  assert.ok(!/\.form\b/.test(fs.readFileSync(path.join(__dirname, "..", "src", "poetryQuiz.jsx"), "utf8")));
+  assert.strictEqual(byId["ming-ri-ge"].form, "雜言古詩");
+});
+
 t.done();

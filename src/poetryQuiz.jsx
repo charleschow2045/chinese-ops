@@ -42,7 +42,8 @@ window.App = window.App || {};
   // Author name -> dynasties that are never offered as wrong options for that author's poems (he / she also lived in them).
   // 陶淵明 lived into 劉宋 (a 南朝, so 南北朝 as well); 李煜 was the last ruler of 南唐 (五代) and died in 宋 after the surrender, and 南唐 carries the word 唐;
   // 文天祥 (宋) died after 元 had been founded.
-  const DYNASTY_BORDERS = { 陶淵明: ["宋", "南北朝"], 李煜: ["宋", "唐"], 文天祥: ["元"] };
+  // 階段 10i: 曹植 (三國) was born in 東漢 (公元192), so 漢 is a second defensible answer; 羅隱 (唐, 833–910) died in the 五代 period (吳越), so 五代 is too.
+  const DYNASTY_BORDERS = { 陶淵明: ["宋", "南北朝"], 李煜: ["宋", "唐"], 文天祥: ["元"], 曹植: ["漢"], 羅隱: ["五代"] };
   // Poems whose author is unknown (古詩十九首, 木蘭詩 …) are written with this author name. They never get an 作者題 or a 朝代題
   // (the answer would be 「佚名」 / the question text would say 「作者是「佚名」」), and 「佚名」 is never a wrong option of an 作者題.
   const ANONYMOUS = "佚名";
