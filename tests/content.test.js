@@ -2069,6 +2069,16 @@ t("階段 10i: the settled wording (the 教育局 printed wording as far as it c
   assert.ok(get("shi-hui-yin").background.includes("千錘萬鑿"));
 });
 
+t("階段 10i 審核後修正: 明日歌 background 不含「履園叢話」（核對不到出處），石灰吟 background 補「渾不怕」異文且詩句不變", () => {
+  const get = (id) => POETRY.find((p) => p.id === id);
+  const mrg = get("ming-ri-ge").background, shy = get("shi-hui-yin").background;
+  assert.ok(!mrg.includes("履園叢話") && !mrg.includes("錢泳") && !mrg.includes("最妙"));
+  assert.ok(mrg.includes("不要拖延。第五句另有版本作「世人若被明日累」") && !/\s/.test(mrg));
+  assert.ok(shy.includes("第一句另有作「千錘萬鑿」的版本，第三句另有作「渾不怕」的版本；這首詩寫於何時"));
+  assert.ok(shy.includes("渾不怕"));
+  assert.ok(get("shi-hui-yin").lines.join("").includes("粉骨碎身全不怕"));
+});
+
 t("階段 10i: pinyin of the polyphones / tone changes (豉 chǐ, 衰 cuī, 裛 yì, 累 lěi, 一 sandhi, 不 sandhi, 朝 zhāo, 將 jiāng, 樽 zūn)", () => {
   const py = (id) => POETRY.find((p) => p.id === id).pinyin.join(" ");
   assert.ok(py("qi-bu-shi").includes("lù chǐ yǐ wéi zhī"));
