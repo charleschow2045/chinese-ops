@@ -1475,7 +1475,7 @@ Modelled on the sibling `english-ops` (`DailyMissions.jsx` / `BadgesScreen.jsx` 
 Pure-node tests for the logic in `src/Storage.jsx` (backup, daily missions, streak / 保護符, badges,
 notices, 測試模式) and for the content files `rhetoricContent.jsx` / `essayContent.jsx` (`content.test.js`). **Optional dev tooling — the app itself still needs no Node, no build step.**
 - **Run all:** `node tests/run-all.js` (from the repo root; Node 18+; no `npm install`; exit code 0 =
-  all passed). Run one file: `node tests/storage.test.js`. Expected today: 15 files, **406 tests** (階段 10i: +9 in `content.test.js`, +7 in `poetry-quiz.test.js` = 406; before it: 朗讀控制 365 + 階段 9f: +9 in `history-quiz.test.js`, +1 in `level.test.js` = 375; 階段 10h: +8 in `content.test.js`, +5 in `history-quiz.test.js`, +1 in `level.test.js` = 389; 階段 10h 審核後修正: +1 in `content.test.js` = 390).
+  all passed). Run one file: `node tests/storage.test.js`. Expected today: 15 files, **407 tests** (階段 10i (+1 in 審核後修正 `content.test.js`): +9 in `content.test.js`, +7 in `poetry-quiz.test.js` = 406; before it: 朗讀控制 365 + 階段 9f: +9 in `history-quiz.test.js`, +1 in `level.test.js` = 375; 階段 10h: +8 in `content.test.js`, +5 in `history-quiz.test.js`, +1 in `level.test.js` = 389; 階段 10h 審核後修正: +1 in `content.test.js` = 390).
 - **How it works:** `tests/helpers.js` reads `src/Storage.jsx` (plain JS, no JSX) and runs it in a
   `node:vm` sandbox with a stub `window` / `localStorage` / `URLSearchParams`, exactly as the browser
   loads it, then hands back `window.App.Storage`. `loadStorage({ initial, search })` pre-fills
@@ -1913,7 +1913,7 @@ Changes: `src/HistoryModule.jsx` (程度 selector in the 綜合練習 card, pool
 
 - **階段 10b (done, 已審核並已合併):** 文言文選讀 now has 8 中二 passages (see "Module 10 details → 階段 10b"); its 中二 list shows them and the fallback note is gone for that module only. The other 7 levelled modules still show the note at 中二 (verified in the browser). `tests/content.test.js` `FILLED_LEVELS` is unchanged on purpose; a separate test checks that 文言文選讀 has all four levels.
 - **階段 10h (已審核並已合併):** 歷史故事 has 15 new `s2` stories (105 in all); the 綜合練習 card at 中二 now shows 「由「中二」15 個故事…」 with no fallback note (see "階段 10h" at the end of this file). 標點符號 and 普通話 still show the note at 中二.
-- **階段 10i (待審核):** 詩詞學習 +13 poems (9 `p5` + 4 `p6`, 84 → 97; 小五 20 / 小六 34 / 中一 33 / 中二 10); 中二 and the other levels' mechanisms are unchanged (see "階段 10i" at the end of this file).
+- **階段 10i (已審核並已合併):** 詩詞學習 +13 poems (9 `p5` + 4 `p6`, 84 → 97; 小五 20 / 小六 34 / 中一 33 / 中二 10); 中二 and the other levels' mechanisms are unchanged (see "階段 10i" at the end of this file).
 - **階段 10g (已完成: 第一批、第二批均已審核並已合併; 原先兩項待核對均已確認 — 天淨沙末句標點：已確認句號；兵車行「還戍邊」的「還」拼音：已確認維持 hái):** 詩詞學習 has all 10 planned 中二 poems (7 + 3, see "階段 10g" and "階段 10g 第二批" at the end of this file); its 中二 list shows 10 poems and no fallback note; the 戰爭詩詞 tab of 歷史故事 lists 12 poems (兵車行 and 滿江紅 added). 標點符號 and 普通話 still show the note at 中二.
 - **階段 10f (done, 已審核並已合併):** 成語學習 now has 60 中二 idioms (see "階段 10f" at the end of this file); its 中二 list / practice no longer shows the fallback note. 作文金句 (10e), 修辭手法 (10d), 閱讀理解 (10c) and 文言文選讀 (10b) already have 中二 content; 詩詞, 標點符號 and 普通話 still show the note at 中二.
 - **階段 10e (done, 已審核並已合併):** 作文金句 now has 48 中二 sentences (see "階段 10e" at the end of this file); its 中二 list / practice no longer shows the fallback note. 修辭手法 (10d), 閱讀理解 (10c) and 文言文選讀 (10b) already have 中二 content; 詩詞, 成語, 標點符號 and 普通話 still show the note at 中二.
@@ -2291,7 +2291,7 @@ Changes: `src/content/historyContent.jsx` (15 new stories + data tables), `tests
 - **新測試**（`content.test.js` 132 → 133，全套 390）：`history 10h 審核後修正`，斷言新句子存在、禁用字眼不存在、兩句 sourceNote 存在、「晉國」在季札 sourceNote 只出現一次。變異檢查：把「故意」放回去，該測試失敗，已還原。
 - **已知限制（照舊，只記錄）：** ① 待核 6 則：西門豹、張良、祖逖、昆陽、鄭成功、鄧世昌（原文／出處仍待人手核對）。② 鄭成功「揆一離開台灣」的細節未核。③ 故事偏短（只寫列明事實，137–229 字）。④ `level` 只是程式內部的篩選標記，不是教育局分級，畫面上不寫「屬於中二」。⑤ 中二池剛好 15 則 ＝ `HistoryQuiz.MIN_POOL`，每節綜合練習會把 15 則全部問一次；日後若刪走任何一則，中二池會少於 15，綜合練習按鈕會停用。
 
-## 階段 10i — 詩詞學習新增 13 首（教育局小學建議篇章中尚未收錄的詩）(Dec 2026) — **待審核**（dev 分支 `claude/poetry-13`，未合併）
+## 階段 10i — 詩詞學習新增 13 首（教育局小學建議篇章中尚未收錄的詩）(Dec 2026) — **已審核並已合併**（Charles 核對 `43e667e`；審核後修正 `4ce2f0c`；以 fast-forward 合併入 master，Pages 部署成功，407 個測試在 master 通過）
 Changes: `src/content/poetryContent.jsx` (13 new poems appended after the old 84), `src/poetryQuiz.jsx` (only `DYNASTY_BORDERS`: + 曹植 → 漢, + 羅隱 → 五代), `tests/content.test.js`, `tests/level.test.js`, `tests/poetry-quiz.test.js`, this file. `PoetryModule.jsx`, `Root.jsx`, `Storage.jsx`, `historyContent.jsx` (`HISTORY_WAR_POEM_IDS` stays 12) and every other file are untouched; no storage / backup change, no new stored field.
 詩詞 84 → **97: 小五 11 → 20 / 小六 30 → 34 / 中一 33 / 中二 10**. **`level` 只是程式內部的篩選標記，不是教育局官方分級**: no screen, 背景 or annotation says a poem is 「小五」, 「教育局指定」 or 「屬於某程度」 (a test scans the 13 texts for 中二 / 中三 / 小五 / 小六 / 中一 / 教育局 / 指定 / 屬於).
 - **The 13 (id · level · form):** `jiang-nan` 江南 (佚名, 漢) p5 樂府民歌 · `qi-bu-shi` 七步詩 (曹植, 三國) p5 五言古詩 · `yong-e` 詠鵝 (駱賓王, 唐) p5 五言古詩 · `hui-xiang-ou-shu` 回鄉偶書（其一）(賀知章, 唐) p5 七言絕句 · `jin-lu-yi` 金縷衣 (杜秋娘, 唐) p5 七言絕句 · `feng` 蜂 (羅隱, 唐) p5 七言絕句 · `xiao-chi` 小池 (楊萬里, 宋) p5 七言絕句 · `hua-ji` 畫雞 (唐寅, 明) p5 七言絕句 · `yong-xue` 詠雪 (鄭燮, 清) p5 七言絕句 ·
@@ -2312,3 +2312,12 @@ Changes: `src/content/poetryContent.jsx` (13 new poems appended after the old 84
 - **Verified (Playwright, test mode `?today=2026-10-12`, 820 and 390; only `chineseOps:test` written, `chineseOps:v1` stays `null`, console errors 0):** 詩詞學習 小五 20 rows / 小六 34 / 全部 97 / 中一 33 / 中二 10, no 「陸續加入」 note at any level; all 13 detail pages open with every line, 顯示拼音 (every pinyin line), 詞語註釋 (every term and meaning), 譯文, 背景, the form pill, 🔊 普通話 / 粵語, no horizontal overflow, text ≥ 13 px, taps ≥ 44 px; one 15-question session at 小五, 小六, 全部 and 中二 each finished with the normal result page (`attempts` +15, `sessions` +1). Not verified on a real iPad / the real CDN / the real TTS voices.
 - **我自己做的決定（用戶沒有明說，請看）:** 明日歌 form 「雜言古詩」 (new value); 詠鵝 五言古詩 and 詠雪 七言絕句 labels; the two `DYNASTY_BORDERS` additions; ids and the order (appended after the old 84, in the user's list order — p5 nine first, then p6 four); 背景 sentences about authors / versions are mine and kept to facts found in the 教育局 summaries (生卒年 from the 教育局 pages: 賀知章 659–744, 羅隱 833–910, 楊萬里 1127–1206, 唐寅 1470–1523, 鄭燮 1693–1765, 王維 701–761, 杜甫 712–770, 于謙 1398–1457, 錢福 1461–1504, 曹植 192–232); 譯文 / 解釋 / 註釋 wording is mine (書面語). 客至's 背景 says the guest is 「姓崔的縣令」 from the 詩題小注 「喜崔明府相過」 — please check.
 - **已知限制 / 不肯定（只記錄）:** the points under 核對方法 that were not seen on a 教育局 page (江南, 蜂, 明日歌, 客至 5–8, 七步詩 5–6); 蜂's closing 「！」 vs 「。」; 客至 盤飧 / 盤餐 and 樽酒 / 尊酒; 金縷衣 and 七步詩 authorship stays disputed (said in the 背景); no 粵拼 was added to any new poem.
+
+### 階段 10i — 審核後修正 (Dec 2026, commit `4ce2f0c`, 已合併)
+只改兩首詩嘅 `background`（`poetryContent.jsx`）加一條測試；舊 84 首（SHA-256 鎖）同其餘 11 首新詩一字未動，詩句本身一字未改。
+1. **明日歌 (`ming-ri-ge`)：** 刪走整句「清代錢泳在《履園叢話》中稱讚這首詩「最妙」。」——出處核對唔到，所以唔寫。刪後 background 為「…勸人珍惜光陰，凡事及時去做，不要拖延。第五句另有版本作「世人若被明日累」，這裏採用「苦」。…」，標點通順，冇多餘空格。
+2. **石灰吟 (`shi-hui-yin`)：** 「第一句另有作「千錘萬鑿」的版本；這首詩寫於何時，也有不同的說法。」改為「第一句另有作「千錘萬鑿」的版本，第三句另有作「渾不怕」的版本；這首詩寫於何時，也有不同的說法。」補上「渾不怕」異文；app 所用版本仍是教育局版（千錘萬擊、全不怕），詩句唔改。
+- **用戶對照教育局原文確認：** 石灰吟（千錘萬擊／全不怕）同詠雪（梅花）同 app 版本完全一致，毋須改。
+- **殘留檢查：** `poetryContent.jsx`（及全 repo 內容檔）冇「履園叢話」。
+- **測試：** 舊測試冇寫死被改嘅句子（只有 `shi-hui-yin` background 含「千錘萬鑿」嗰條，仍然成立），所以冇改任何舊斷言；新增 `content.test.js` 一條（142 → 143）：明日歌 background 唔含「履園叢話」／「錢泳」／「最妙」、含「不要拖延。第五句另有版本作「世人若被明日累」」、冇空白字元；石灰吟 background 含「第三句另有作「渾不怕」的版本」；詩句仍含「粉骨碎身全不怕」。變異檢查：把《履園叢話》一句放回去，該測試失敗，已還原。全套 15 個檔案、**407 個測試**通過。
+- **已知限制（用戶核對後接受，只記錄）：** ① 七步詩用六句版，冇教育局原文可對（教育局標題只見前四句）。② 江南、蜂、明日歌嘅教育局原文冇睇到（只見標題），詩文取自通行版。③ 詠鵝（五言古詩）、詠雪（七言絕句）嘅詩體標籤按外形而定，冇格律依據。④ 涼州詞（葡萄美酒夜光杯）、出塞、題西林壁官方列為小四至小六，但 app 標 `s1`，唔動。⑤ 客至 background 嘅「姓崔的縣令」來自詩題小注，用戶接受。
