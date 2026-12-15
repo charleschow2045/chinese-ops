@@ -77,7 +77,7 @@ function problems(q) {
         if (!c) return out.push("wrong option is not an idiom: " + w);
         if (related(item, c)) out.push(`wrong option ${w} is related to ${item.idiom}`);
         if (q.kind === "story") {
-          if (sharesRun3(item.origin, c.origin || "")) out.push(`wrong option ${w} shares a story with ${item.idiom}`);
+          if (!(c.origin || "").startsWith("用法說明：") && sharesRun3(item.origin, c.origin || "")) out.push(`wrong option ${w} shares a story with ${item.idiom}`);
           if (item.origin.includes(w)) out.push(`wrong option ${w} is named in the origin`);
         }
       });
@@ -175,8 +175,8 @@ t("階段 10f review: the approved 中二 synonym groups are present (additions 
     assert.ok(GROUPS.some((g) => g.length === xs.length && xs.every((x) => g.includes(x))), "missing group: " + xs.join(","));
     xs.forEach((x) => assert.ok(byText[x], "unknown idiom " + x));
   });
-  assert.strictEqual(GROUPS.length, 102, "83 old groups + 19 new ones");
-  assert.strictEqual(new Set(GROUPS.flat()).size, 306, "idioms covered by a group");
+  assert.strictEqual(GROUPS.length, 144, "83 old groups + 19 from 階段 10f + 42 from 階段 10j");
+  assert.strictEqual(new Set(GROUPS.flat()).size, 380, "idioms covered by a group");
   assert.ok(!GROUPS.some((g) => g.includes("大義滅親") && g.includes("大公無私")), "大義滅親 / 大公無私 must not be grouped");
 });
 
@@ -282,6 +282,27 @@ t("story questions are only built from an idiom whose origin does not give it aw
       if (q.kind === "story") assert.ok(!leaky.some((l) => l.id === q.itemId));
     });
   }
+});
+
+// ---------------------------------------------------------------- 階段 10j
+t("階段 10j: the near-synonym groups of the 67 new idioms are present, every idiom in them exists, and usage origins are never asked as a story", () => {
+  [
+    ["井底之蛙", "坐井觀天", "以管窺天", "夜郎自大"], ["兔死狗烹", "鳥盡弓藏", "過河拆橋"], ["如履薄冰", "危如累卵", "風雨飄搖"],
+    ["出神入化", "登峯造極", "爐火純青"], ["一氣呵成", "一鼓作氣"], ["維妙維肖", "栩栩如生", "巧奪天工"], ["異口同聲", "齊心協力"],
+    ["津津有味", "眉飛色舞"], ["提心吊膽", "憂心忡忡", "忐忑不安", "七上八下"], ["垂頭喪氣", "無精打采"], ["螳螂捕蟬", "黃雀在後"],
+    ["人山人海", "摩肩接踵", "門庭若市", "車水馬龍", "絡繹不絕"], ["夢筆生花", "妙筆生花"], ["假途滅虢", "唇亡齒寒"],
+  ].forEach((xs) => {
+    assert.ok(GROUPS.some((g) => g.length === xs.length && xs.every((x) => g.includes(x))), "missing group: " + xs.join(","));
+  });
+  GROUPS.forEach((g) => g.forEach((x) => assert.ok(byText[x], "unknown idiom in a group: " + x)));
+  const usage = ITEMS.filter((i) => i.origin && i.origin.startsWith("用法說明："));
+  assert.strictEqual(usage.length, 37);
+  usage.forEach((i) => assert.ok(!Q.storyUsable(i), i.idiom + ": a usage note must not be a story stem"));
+  assert.ok(!Q.sameStory(byText["坐井觀天"], byText["井底之蛙"]) && !Q.sameStory(usage[0], usage[1]));
+  assert.ok(ITEMS.filter(Q.storyUsable).length >= 296);
+  for (let r = 0; r < 600; r++) Q.buildQuestions(ITEMS, 15).forEach((q) => { if (q.kind === "story") assert.ok(!usage.some((u) => u.id === q.itemId)); });
+  // the pairs the request named: never offered together as the right answer and a wrong option (all three of 兔死狗烹 / 鳥盡弓藏 / 過河拆橋, and both 坐井觀天 / 井底之蛙)
+  for (const [a, b] of [["坐井觀天", "井底之蛙"], ["兔死狗烹", "鳥盡弓藏"], ["兔死狗烹", "過河拆橋"], ["鳥盡弓藏", "過河拆橋"], ["如履薄冰", "危如累卵"], ["危如累卵", "風雨飄搖"], ["黃雀在後", "螳螂捕蟬"]]) assert.ok(related(byText[a], byText[b]), a + " / " + b);
 });
 
 // ---------------------------------------------------------------- 是非題 balance

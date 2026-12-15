@@ -81,9 +81,12 @@ window.App = window.App || {};
 
   // --- story helpers ----------------------------------------------------------------------------------------------------------
   // An origin may be used as a question stem when it does not give its own idiom away.
+  // 階段 10j: an `origin` that starts with 「用法說明：」 is a usage note (no story), so it is never shown as a story question and never counts as a shared story.
+  const USAGE_PREFIX = "用法說明：";
+  const isUsageOrigin = (item) => !!item.origin && String(item.origin).startsWith(USAGE_PREFIX);
   const usableCache = {};
   function storyUsable(item) {
-    if (!item.origin) return false;
+    if (!item.origin || isUsageOrigin(item)) return false;
     if (usableCache[item.id] !== undefined) return usableCache[item.id];
     const o = item.origin;
     let ok = !o.includes(item.idiom);
@@ -92,6 +95,7 @@ window.App = window.App || {};
   }
   // Two idioms are about the same story when their origins share a run of three characters, or one is named in the other's origin.
   function sameStory(a, b) {
+    if (isUsageOrigin(a) || isUsageOrigin(b)) return false;
     if (b.origin && b.origin.includes(a.idiom)) return true;
     if (a.origin && a.origin.includes(b.idiom)) return true;
     if (!a.origin || !b.origin) return false;
@@ -210,5 +214,5 @@ window.App = window.App || {};
     });
   }
 
-  window.App.IdiomQuiz = { QUESTION_COUNT, STAGE_SIZE, KINDS, buildQuestions, stagesFromAttempts, sessionsToReach, related, inSameGroup, meaningsSimilar, storyUsable, sameStory };
+  window.App.IdiomQuiz = { QUESTION_COUNT, STAGE_SIZE, KINDS, buildQuestions, stagesFromAttempts, sessionsToReach, related, inSameGroup, meaningsSimilar, storyUsable, sameStory, isUsageOrigin, USAGE_PREFIX };
 })();

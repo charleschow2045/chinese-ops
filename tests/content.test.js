@@ -1224,11 +1224,11 @@ const IDIOM_OLD_CLUE_NAMES_IDIOM = ["恩將仇報", "班門弄斧"];
 const idiomByText = (s) => IDIOMS.find((x) => x.idiom === s);
 const idiomSlices = (s) => { const r = []; for (let i = 0; i + 3 <= s.length; i++) r.push(s.slice(i, i + 3)); return r; };
 
-t("idiom: 756 items (696 + 60 中二 of 階段 10f), unique ids and unique idioms (variant characters 卧/臥 and 裡/裏 counted as the same)", () => {
-  assert.strictEqual(IDIOMS.length, 756);
+t("idiom: 823 items (756 + 67 of 階段 10j), unique ids and unique idioms (variant characters 卧/臥, 裡/裏, 惟/維, 峰/峯 counted as the same)", () => {
+  assert.strictEqual(IDIOMS.length, 823);
   assert.strictEqual(new Set(IDIOMS.map((x) => x.id)).size, IDIOMS.length, "duplicate id");
   assert.strictEqual(new Set(IDIOMS.map((x) => x.idiom)).size, IDIOMS.length, "duplicate idiom");
-  const norm = (s) => s.replace(/卧/g, "臥").replace(/裡/g, "裏").replace(/爲/g, "為");
+  const norm = (s) => s.replace(/卧/g, "臥").replace(/裡/g, "裏").replace(/爲/g, "為").replace(/惟/g, "維").replace(/峰/g, "峯").replace(/樑/g, "梁").replace(/彩/g, "綵");
   assert.strictEqual(new Set(IDIOMS.map((x) => norm(x.idiom))).size, IDIOMS.length, "duplicate idiom (variant character)");
 });
 
@@ -1244,10 +1244,10 @@ t("idiom: base fields present, level valid, no comma, pinyin has one syllable pe
   }
 });
 
-t("idiom 8b: 54 idioms gained an origin, 58 were added; 270 idioms had an origin after 8b (+ 31 from 階段 10f = 301)", () => {
+t("idiom 8b: 54 idioms gained an origin, 58 were added; 270 idioms had an origin after 8b (+ 31 from 階段 10f = 301, + 67 from 階段 10j = 368)", () => {
   assert.strictEqual(IDIOM_8B_ORIGIN_ADDED.length, 54);
   assert.strictEqual(IDIOM_8B_NEW.length, 58);
-  assert.strictEqual(IDIOMS.filter((x) => x.origin).length, 158 + 54 + 58 + 31);
+  assert.strictEqual(IDIOMS.filter((x) => x.origin).length, 158 + 54 + 58 + 31 + 67);
   for (const s of IDIOM_8B_ORIGIN_ADDED) {
     const x = idiomByText(s);
     assert.ok(x && x.origin && x.origin.length >= 20, `${s}: origin missing or too short`);
@@ -1293,16 +1293,25 @@ t("idiom 8b: new text is 書面語 (no 什麼 / 裡 / colloquial particles)", ()
   }
 });
 
+// ---- 成語學習 階段 10j: 67 new idioms (小五 +30, 中二 +37) — the request named 70, three were variants of old entries ----
+const IDIOM_10J_P5 = ["草船借箭", "懸樑刺股", "滴水穿石", "開卷有益", "一言九鼎", "同舟共濟", "集思廣益", "專心致志", "自告奮勇", "名列前茅", "出類拔萃", "津津有味", "垂頭喪氣", "無精打采", "東張西望", "滔滔不絕", "異口同聲", "鴉雀無聲", "人山人海", "五彩繽紛", "傾盆大雨", "迫不及待", "爭先恐後", "歡天喜地", "憂心忡忡", "提心吊膽", "啼笑皆非", "眉飛色舞", "腳踏實地", "齊心協力"];
+const IDIOM_10J_S2 = ["問鼎中原", "城下之盟", "假途滅虢", "鳩占鵲巢", "黃雀在後", "夜郎自大", "殺雞取卵", "三足鼎立", "胸有成竹", "曲突徙薪", "過河拆橋", "兔死狗烹", "鳥盡弓藏", "倚馬可待", "夢筆生花", "如履薄冰", "危如累卵", "進退維谷", "騎虎難下", "朝令夕改", "風雨飄搖", "明察秋毫", "洞若觀火", "坐井觀天", "鼠目寸光", "兢兢業業", "價值連城", "巧奪天工", "滿腹經綸", "出口成章", "字字珠璣", "力透紙背", "一氣呵成", "出神入化", "雲泥之別", "相形見絀", "黯然失色"];
+// 「典」 = the origin tells a story / names a source; 「形」 = the origin is a usage note starting with 「用法說明：」 (no story). Kept in the file only as this list.
+const IDIOM_10J_USAGE = ["自告奮勇", "津津有味", "垂頭喪氣", "無精打采", "東張西望", "滔滔不絕", "異口同聲", "鴉雀無聲", "人山人海", "五彩繽紛", "傾盆大雨", "迫不及待", "爭先恐後", "歡天喜地", "憂心忡忡", "提心吊膽", "啼笑皆非", "眉飛色舞", "腳踏實地", "齊心協力", "危如累卵", "明察秋毫", "洞若觀火", "坐井觀天", "鼠目寸光", "兢兢業業", "價值連城", "巧奪天工", "滿腹經綸", "出口成章", "字字珠璣", "力透紙背", "一氣呵成", "出神入化", "雲泥之別", "相形見絀", "黯然失色"];
+// the three names of the request that are variant writings of idioms already in the library (not added, listed in the report)
+const IDIOM_10J_SKIPPED = { "紙貴洛陽": "洛陽紙貴", "登峰造極": "登峯造極", "惟妙惟肖": "維妙維肖" };
+const IDIOM_OLD_756_SHA256 = "788447640796088b8f93237e85661898d9f78f1644e5866b926997be9dd8e4a9";
+
 // ---- 成語學習 階段 10f: 60 new 中二 (s2) idioms ----
 const IDIOM_10F = ["圖窮匕見", "百步穿楊", "捲土重來", "項莊舞劍", "狡兔三窟", "馬革裹屍", "前車之鑑", "大義滅親", "一敗塗地", "老當益壯", "脫穎而出", "既往不咎", "出爾反爾", "患得患失", "舉棋不定", "剛愎自用", "明哲保身", "推心置腹", "開誠布公", "見異思遷", "朝秦暮楚", "左右逢源", "知難而退", "恃才傲物", "自欺欺人", "好為人師", "融會貫通", "觸類旁通", "一知半解", "不求甚解", "獨具匠心", "別出心裁", "剛正不阿", "忠心耿耿", "風度翩翩", "老態龍鍾", "神采奕奕", "氣宇軒昂", "亭亭玉立", "沉魚落雁", "層巒疊嶂", "崇山峻嶺", "萬紫千紅", "柳暗花明", "驚濤駭浪", "月明星稀", "斗轉星移", "白雲蒼狗", "一望無際", "熙熙攘攘", "鱗次櫛比", "欣欣向榮", "蒸蒸日上", "日薄西山", "世態炎涼", "層出不窮", "趨之若鶩", "人云亦云", "後生可畏", "水深火熱"];
 // Cantonese readings that were looked up (jyut.net / words.hk / 漢典 via search summaries) before being written — no other annotation may be added without a check.
 const IDIOM_10F_JYUTPING_CHECKED = { "見": "jin6", "穎": "wing6", "愎": "bik1", "恃": "ci5", "好": "hou3", "為": "wai4", "櫛": "zit3", "鶩": "mou6" };
 
-t("idiom 10f: 756 idioms; levels 100 / 333 / 263 / 60 (小五 / 小六 / 中一 / 中二); the 60 s2 idioms are exactly the agreed list", () => {
+t("idiom 10f: the 60 s2 idioms of 階段 10f are still all there (levels are now 130 / 333 / 263 / 97 after 階段 10j; see the 10j tests)", () => {
   const n = {};
   for (const x of IDIOMS) n[x.level] = (n[x.level] || 0) + 1;
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(n)), { p5: 100, p6: 333, s1: 263, s2: 60 });
-  const s2 = IDIOMS.filter((x) => x.level === "s2");
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(n)), { p5: 130, p6: 333, s1: 263, s2: 97 });
+  const s2 = IDIOMS.filter((x) => x.level === "s2" && !IDIOM_10J_S2.includes(x.idiom)); // 階段 10j's 37 are checked in their own tests
   assert.strictEqual(s2.length, 60);
   assert.strictEqual(IDIOM_10F.length, 60);
   assert.deepStrictEqual(Array.from(s2.map((x) => x.idiom)).sort(), IDIOM_10F.slice().sort());
@@ -1353,7 +1362,7 @@ t("idiom 10f: clue and origin never contain the idiom or three consecutive chara
 });
 
 t("idiom 10f: 31 of the 60 carry an origin (only where the story was checked); 7 carry 8 annotation items and every Cantonese reading is one that was looked up", () => {
-  const s2 = IDIOMS.filter((x) => x.level === "s2");
+  const s2 = IDIOMS.filter((x) => x.level === "s2" && !IDIOM_10J_S2.includes(x.idiom));
   assert.strictEqual(s2.filter((x) => x.origin).length, 31);
   assert.strictEqual(s2.filter((x) => x.annotations).length, 7);
   assert.strictEqual(s2.reduce((n, x) => n + (x.annotations || []).length, 0), 8);
@@ -1397,6 +1406,103 @@ t("idiom 10f review fixes: 圖窮匕見 keeps only the 「見」 annotation; 見
   const l = idiomByText("柳暗花明").origin;
   assert.ok(l.includes("遊覽山西村（村名，不是山西省）時寫下詩句"));
   for (const piece of idiomSlices("柳暗花明")) assert.ok(!l.includes(piece), `origin contains "${piece}"`);
+});
+
+const IDIOM_10J = [...IDIOM_10J_P5, ...IDIOM_10J_S2];
+t("idiom 10j: the old 756 idioms are untouched (SHA-256 of their JSON) and the 67 new ones come after them", () => {
+  const crypto = require("crypto");
+  const h = crypto.createHash("sha256").update(JSON.stringify(IDIOMS.slice(0, 756))).digest("hex");
+  assert.strictEqual(h, IDIOM_OLD_756_SHA256);
+  assert.deepStrictEqual(Array.from(IDIOMS.slice(756).map((x) => x.idiom)), IDIOM_10J);
+});
+
+t("idiom 10j: 67 new idioms, 小五 +30 (p5) and 中二 +37 (s2); levels now 130 / 333 / 263 / 97; the three variant duplicates of the request are not in the library", () => {
+  assert.strictEqual(IDIOM_10J_P5.length, 30);
+  assert.strictEqual(IDIOM_10J_S2.length, 37);
+  const nw = IDIOMS.slice(756);
+  assert.strictEqual(nw.length, 67);
+  assert.ok(nw.slice(0, 30).every((x) => x.level === "p5"));
+  assert.ok(nw.slice(30).every((x) => x.level === "s2"));
+  const n = {};
+  for (const x of IDIOMS) n[x.level] = (n[x.level] || 0) + 1;
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(n)), { p5: 130, p6: 333, s1: 263, s2: 97 });
+  for (const [skipped, existing] of Object.entries(IDIOM_10J_SKIPPED)) {
+    assert.ok(!idiomByText(skipped), `${skipped} must not be added (variant of ${existing})`);
+    assert.ok(idiomByText(existing), `${existing} should still exist`);
+  }
+});
+
+t("idiom 10j: every new idiom has all fields, 4 characters, one pinyin syllable per character, a unique id / meaning / clue, and no annotations", () => {
+  const ids = new Set(IDIOMS.slice(0, 756).map((x) => x.id));
+  const meanings = new Set(IDIOMS.slice(0, 756).map((x) => x.meaning));
+  const clues = new Set(IDIOMS.slice(0, 756).map((x) => x.clue));
+  for (const s of IDIOM_10J) {
+    const x = idiomByText(s);
+    for (const f of ["id", "idiom", "pinyin", "level", "meaning", "origin", "clue"]) assert.ok(typeof x[f] === "string" && x[f].length > 0, `${s}: missing ${f}`);
+    assert.strictEqual([...x.idiom].length, 4, `${s}: not 4 characters`);
+    assert.ok(!/[，。、；：？！「」『』（）《》,.\s]/.test(x.idiom), `${s}: punctuation`);
+    assert.strictEqual(x.pinyin.split(" ").length, [...x.idiom].length, `${s}: pinyin syllables`);
+    assert.ok(/^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü ]+$/.test(x.pinyin), `${s}: pinyin characters`);
+    assert.ok(/^[a-z0-9-]+$/.test(x.id) && !ids.has(x.id), `${s}: id`);
+    ids.add(x.id);
+    assert.ok(!meanings.has(x.meaning) && !clues.has(x.clue), `${s}: duplicate meaning / clue`);
+    meanings.add(x.meaning);
+    clues.add(x.clue);
+    assert.ok(x.meaning.endsWith("。"), `${s}: meaning ends with 。`);
+    assert.ok(!x.annotations, `${s}: no annotation may be added without a checked reading`);
+  }
+});
+
+t("idiom 10j: origin and clue never contain the idiom or three consecutive characters of it; the clue never holds every character", () => {
+  for (const s of IDIOM_10J) {
+    const x = idiomByText(s);
+    for (const f of ["origin", "clue"]) for (const piece of [s, ...idiomSlices(s)]) assert.ok(!x[f].includes(piece), `${s}: ${f} contains "${piece}"`);
+    assert.ok(![...s].every((c) => x.clue.includes(c)), `${s}: clue holds every character`);
+  }
+});
+
+t("idiom 10j: exactly the 37 「形」 idioms have an origin starting with 「用法說明：」; the 30 「典」 ones tell a story or name a source and never start with it", () => {
+  const usage = IDIOMS.filter((x) => x.origin && x.origin.startsWith("用法說明：")).map((x) => x.idiom);
+  assert.deepStrictEqual(Array.from(usage).sort(), IDIOM_10J_USAGE.slice().sort());
+  assert.strictEqual(usage.length, 37);
+  for (const x of IDIOMS.slice(0, 756)) assert.ok(!x.origin || !x.origin.startsWith("用法說明"), `${x.idiom}: an old idiom must not use the usage marker`);
+  for (const s of IDIOM_10J) {
+    const x = idiomByText(s);
+    if (IDIOM_10J_USAGE.includes(s)) assert.ok(x.origin.length > 20, `${s}: usage note too short`);
+    else assert.ok(/《|相傳|寓言|晁錯|小說/.test(x.origin), `${s}: a 典 origin must name a source or say 相傳`);
+  }
+});
+
+t("idiom 10j: the settled facts of the 典 idioms (user-specified sources and the checked ones)", () => {
+  const o = (s) => idiomByText(s).origin;
+  assert.ok(o("名列前茅").includes("《左傳．宣公十二年》") && o("名列前茅").includes("茅草"));
+  assert.ok(o("假途滅虢").includes("《左傳》僖公二年、五年") && o("假途滅虢").includes("宮之奇"));
+  assert.ok(o("鳩占鵲巢").includes("維鵲有巢，維鳩居之") && !o("鳩占鵲巢").includes("維雀有巢"));
+  assert.ok(o("曲突徙薪").includes("《漢書．霍光傳》") && o("曲突徙薪").includes("沒有請當初提醒他的那位客人"));
+  assert.ok(o("倚馬可待").includes("阮瑀") && o("倚馬可待").includes("韓遂") && o("倚馬可待").includes("《藝文類聚》引《典略》") && o("倚馬可待").includes("袁虎"));
+  assert.ok(o("兔死狗烹").includes("《史記．越王勾踐世家》") && o("鳥盡弓藏").includes("《史記．淮陰侯列傳》"));
+  // 兔死狗烹 stresses 「用完即殺」, 鳥盡弓藏 stresses 「功成被棄」
+  assert.ok(idiomByText("兔死狗烹").meaning.includes("用完即殺") && idiomByText("鳥盡弓藏").meaning.includes("功成被棄"));
+  assert.ok(idiomByText("坐井觀天").meaning.includes("眼界狹窄") && idiomByText("坐井觀天").origin.includes("天地狹小"));
+  assert.ok(o("城下之盟").includes("《左傳．桓公十二年》") && o("夜郎自大").includes("《史記．西南夷列傳》") && o("一言九鼎").includes("《史記．平原君虞卿列傳》"));
+  assert.ok(o("滴水穿石").includes("《尸子》") && o("開卷有益").includes("《澠水燕談錄》") && o("集思廣益").includes("《三國志．蜀書．董和傳》"));
+  assert.ok(o("草船借箭").includes("小說《三國演義》") && o("草船借箭").includes("並非正史記載"));
+  // sources that disagree between 成語典 and 漢典 are NOT written as a book name
+  assert.ok(!/《/.test(o("危如累卵")) && !/《/.test(o("騎虎難下")) && !/《/.test(o("夢筆生花")) && !/《/.test(o("胸有成竹")));
+  assert.ok(!o("騎虎難下").includes("《晉書》") && !o("夢筆生花").includes("《雲仙雜記》"));
+});
+
+t("idiom 10j: no 「中三」 / 「中二」, no colloquial wording, and 「同」 only in ordinary compounds in any of the 67", () => {
+  const ok = /同學|同時|相同|共同|同情|不同|同類|同樣|同一|同行/;
+  for (const s of IDIOM_10J) {
+    const x = idiomByText(s);
+    for (const f of ["meaning", "clue", "origin"]) {
+      assert.ok(!/中三|中二|教育局|屬於/.test(x[f]), `${s}: ${f} mentions a level`);
+      assert.ok(!/什麼|裡|嘅|咗|唔|喺|哋|嘢|啲|佢|冇|乜|嚟|點解|邊個|而家|即刻|嗰|咁|好似|咩/.test(x[f]), `${s}: ${f} looks colloquial`);
+      assert.ok(!/同/.test(x[f].replace(new RegExp(ok.source, "g"), "")), `${s}: ${f} uses 同 outside an ordinary compound`);
+    }
+  }
+  assert.ok(idiomByText("懸樑刺股") && !IDIOMS.some((x) => /悬梁|懸梁/.test(x.idiom)), "use 樑, not the simplified / variant writing");
 });
 
 // ---- 歷史故事 (historyContent.jsx), 階段 8c ----

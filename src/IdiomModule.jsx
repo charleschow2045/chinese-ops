@@ -192,8 +192,8 @@ window.App = window.App || {};
         )}
 
         {item.origin && (
-          <A2Section title="出處及故事">
-            <p className="font-serif" style={{ ...A2_BODY, lineHeight: 1.9 }}>{item.origin}</p>
+          <A2Section title={item.origin.startsWith("用法說明：") ? "用法說明" : "出處及故事"}>
+            <p className="font-serif" style={{ ...A2_BODY, lineHeight: 1.9 }}>{item.origin.replace(/^用法說明：/, "")}</p>
           </A2Section>
         )}
 
