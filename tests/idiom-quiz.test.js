@@ -296,7 +296,7 @@ t("階段 10j: the near-synonym groups of the 67 new idioms are present, every i
   });
   GROUPS.forEach((g) => g.forEach((x) => assert.ok(byText[x], "unknown idiom in a group: " + x)));
   const usage = ITEMS.filter((i) => i.origin && i.origin.startsWith("用法說明："));
-  assert.strictEqual(usage.length, 37);
+  assert.strictEqual(usage.length, 38);
   usage.forEach((i) => assert.ok(!Q.storyUsable(i), i.idiom + ": a usage note must not be a story stem"));
   assert.ok(!Q.sameStory(byText["坐井觀天"], byText["井底之蛙"]) && !Q.sameStory(usage[0], usage[1]));
   assert.ok(ITEMS.filter(Q.storyUsable).length >= 296);

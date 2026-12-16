@@ -1297,7 +1297,7 @@ t("idiom 8b: new text is 書面語 (no 什麼 / 裡 / colloquial particles)", ()
 const IDIOM_10J_P5 = ["草船借箭", "懸樑刺股", "滴水穿石", "開卷有益", "一言九鼎", "同舟共濟", "集思廣益", "專心致志", "自告奮勇", "名列前茅", "出類拔萃", "津津有味", "垂頭喪氣", "無精打采", "東張西望", "滔滔不絕", "異口同聲", "鴉雀無聲", "人山人海", "五彩繽紛", "傾盆大雨", "迫不及待", "爭先恐後", "歡天喜地", "憂心忡忡", "提心吊膽", "啼笑皆非", "眉飛色舞", "腳踏實地", "齊心協力"];
 const IDIOM_10J_S2 = ["問鼎中原", "城下之盟", "假途滅虢", "鳩占鵲巢", "黃雀在後", "夜郎自大", "殺雞取卵", "三足鼎立", "胸有成竹", "曲突徙薪", "過河拆橋", "兔死狗烹", "鳥盡弓藏", "倚馬可待", "夢筆生花", "如履薄冰", "危如累卵", "進退維谷", "騎虎難下", "朝令夕改", "風雨飄搖", "明察秋毫", "洞若觀火", "坐井觀天", "鼠目寸光", "兢兢業業", "價值連城", "巧奪天工", "滿腹經綸", "出口成章", "字字珠璣", "力透紙背", "一氣呵成", "出神入化", "雲泥之別", "相形見絀", "黯然失色"];
 // 「典」 = the origin tells a story / names a source; 「形」 = the origin is a usage note starting with 「用法說明：」 (no story). Kept in the file only as this list.
-const IDIOM_10J_USAGE = ["自告奮勇", "津津有味", "垂頭喪氣", "無精打采", "東張西望", "滔滔不絕", "異口同聲", "鴉雀無聲", "人山人海", "五彩繽紛", "傾盆大雨", "迫不及待", "爭先恐後", "歡天喜地", "憂心忡忡", "提心吊膽", "啼笑皆非", "眉飛色舞", "腳踏實地", "齊心協力", "危如累卵", "明察秋毫", "洞若觀火", "坐井觀天", "鼠目寸光", "兢兢業業", "價值連城", "巧奪天工", "滿腹經綸", "出口成章", "字字珠璣", "力透紙背", "一氣呵成", "出神入化", "雲泥之別", "相形見絀", "黯然失色"];
+const IDIOM_10J_USAGE = ["自告奮勇", "津津有味", "垂頭喪氣", "無精打采", "東張西望", "滔滔不絕", "異口同聲", "鴉雀無聲", "人山人海", "五彩繽紛", "傾盆大雨", "迫不及待", "爭先恐後", "歡天喜地", "憂心忡忡", "提心吊膽", "啼笑皆非", "眉飛色舞", "腳踏實地", "齊心協力", "危如累卵", "過河拆橋", "明察秋毫", "洞若觀火", "坐井觀天", "鼠目寸光", "兢兢業業", "價值連城", "巧奪天工", "滿腹經綸", "出口成章", "字字珠璣", "力透紙背", "一氣呵成", "出神入化", "雲泥之別", "相形見絀", "黯然失色"];
 // the three names of the request that are variant writings of idioms already in the library (not added, listed in the report)
 const IDIOM_10J_SKIPPED = { "紙貴洛陽": "洛陽紙貴", "登峰造極": "登峯造極", "惟妙惟肖": "維妙維肖" };
 const IDIOM_OLD_756_SHA256 = "788447640796088b8f93237e85661898d9f78f1644e5866b926997be9dd8e4a9";
@@ -1461,16 +1461,29 @@ t("idiom 10j: origin and clue never contain the idiom or three consecutive chara
   }
 });
 
-t("idiom 10j: exactly the 37 「形」 idioms have an origin starting with 「用法說明：」; the 30 「典」 ones tell a story or name a source and never start with it", () => {
+t("idiom 10j: exactly the 38 「形」 idioms have an origin starting with 「用法說明：」 (37 + 過河拆橋 after the review); the 29 「典」 ones tell a story or name a source and never start with it", () => {
   const usage = IDIOMS.filter((x) => x.origin && x.origin.startsWith("用法說明：")).map((x) => x.idiom);
   assert.deepStrictEqual(Array.from(usage).sort(), IDIOM_10J_USAGE.slice().sort());
-  assert.strictEqual(usage.length, 37);
+  assert.strictEqual(usage.length, 38);
   for (const x of IDIOMS.slice(0, 756)) assert.ok(!x.origin || !x.origin.startsWith("用法說明"), `${x.idiom}: an old idiom must not use the usage marker`);
   for (const s of IDIOM_10J) {
     const x = idiomByText(s);
     if (IDIOM_10J_USAGE.includes(s)) assert.ok(x.origin.length > 20, `${s}: usage note too short`);
     else assert.ok(/《|相傳|寓言|晁錯|小說/.test(x.origin), `${s}: a 典 origin must name a source or say 相傳`);
   }
+});
+
+t("idiom 10j review: 夜郎自大 no longer says 「從沒離開過」, 過河拆橋 is a usage note without the unchecked 《元史》 details", () => {
+  const ylzd = idiomByText("夜郎自大").origin;
+  assert.ok(!ylzd.includes("從沒離開過"));
+  assert.ok(ylzd.includes("道路不通") && ylzd.includes("不知道漢朝有多大") && ylzd.includes("《史記．西南夷列傳》"));
+  assert.ok(!ylzd.includes("夜郎"), "origin must not name the idiom or 「夜郎」");
+  const ghcq = idiomByText("過河拆橋");
+  assert.ok(ghcq.origin.startsWith("用法說明："));
+  assert.ok(!/徹里帖木兒|許有壬|普化|科舉|《元史》/.test(ghcq.origin));
+  assert.ok(!ghcq.origin.includes("過河拆橋") && !ghcq.origin.includes("拆橋"));
+  assert.strictEqual(ghcq.id, "guo-he-chai-qiao");
+  assert.strictEqual(idiomByText("夜郎自大").id, "ye-lang-zi-da");
 });
 
 t("idiom 10j: the settled facts of the 典 idioms (user-specified sources and the checked ones)", () => {
