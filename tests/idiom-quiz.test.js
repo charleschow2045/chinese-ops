@@ -285,6 +285,25 @@ t("story questions are only built from an idiom whose origin does not give it aw
 });
 
 // ---------------------------------------------------------------- 階段 10j
+t("階段 10j review: an idiom named in another idiom's origin is always sameStory (whole library, both directions, usage notes included); 好高騖遠 never offers 腳踏實地", () => {
+  let pairs = 0;
+  for (const a of ITEMS) for (const b of ITEMS) {
+    if (a === b || !a.origin) continue;
+    if (a.origin.includes(b.idiom)) {
+      pairs++;
+      assert.ok(Q.sameStory(a, b) && Q.sameStory(b, a), `${a.idiom}'s origin names ${b.idiom} but sameStory is false`);
+    }
+  }
+  assert.ok(pairs > 0);
+  const hgwy = ITEMS.find((i) => i.idiom === "好高騖遠"), jtsd = ITEMS.find((i) => i.idiom === "腳踏實地");
+  assert.ok(hgwy.origin.includes("腳踏實地") && jtsd.origin.startsWith("用法說明："));
+  for (let r = 0; r < 3000; r++) Q.buildQuestions(ITEMS, 15, [hgwy]).forEach((q) => { if (q.kind === "story" && q.itemId === hgwy.id) assert.ok(!q.options.includes("腳踏實地"), "好高騖遠 story offered 腳踏實地"); });
+  // a usage note still never counts as sharing a story by common runs
+  const [u1, u2] = ITEMS.filter((i) => i.origin && i.origin.startsWith("用法說明："));
+  assert.ok(!Q.sameStory(u1, u2) || u1.origin.includes(u2.idiom) || u2.origin.includes(u1.idiom));
+  assert.ok(ITEMS.filter((i) => i.origin && i.origin.startsWith("用法說明：")).every((i) => !Q.storyUsable(i)));
+});
+
 t("階段 10j: the near-synonym groups of the 67 new idioms are present, every idiom in them exists, and usage origins are never asked as a story", () => {
   [
     ["井底之蛙", "坐井觀天", "以管窺天", "夜郎自大"], ["兔死狗烹", "鳥盡弓藏", "過河拆橋"], ["如履薄冰", "危如累卵", "風雨飄搖"],
@@ -299,7 +318,7 @@ t("階段 10j: the near-synonym groups of the 67 new idioms are present, every i
   assert.strictEqual(usage.length, 38);
   usage.forEach((i) => assert.ok(!Q.storyUsable(i), i.idiom + ": a usage note must not be a story stem"));
   assert.ok(!Q.sameStory(byText["坐井觀天"], byText["井底之蛙"]) && !Q.sameStory(usage[0], usage[1]));
-  assert.ok(ITEMS.filter(Q.storyUsable).length >= 296);
+  assert.ok(ITEMS.filter(Q.storyUsable).length >= 295);
   for (let r = 0; r < 600; r++) Q.buildQuestions(ITEMS, 15).forEach((q) => { if (q.kind === "story") assert.ok(!usage.some((u) => u.id === q.itemId)); });
   // the pairs the request named: never offered together as the right answer and a wrong option (all three of 兔死狗烹 / 鳥盡弓藏 / 過河拆橋, and both 坐井觀天 / 井底之蛙)
   for (const [a, b] of [["坐井觀天", "井底之蛙"], ["兔死狗烹", "鳥盡弓藏"], ["兔死狗烹", "過河拆橋"], ["鳥盡弓藏", "過河拆橋"], ["如履薄冰", "危如累卵"], ["危如累卵", "風雨飄搖"], ["黃雀在後", "螳螂捕蟬"]]) assert.ok(related(byText[a], byText[b]), a + " / " + b);

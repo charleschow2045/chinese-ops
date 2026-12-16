@@ -95,9 +95,9 @@ window.App = window.App || {};
   }
   // Two idioms are about the same story when their origins share a run of three characters, or one is named in the other's origin.
   function sameStory(a, b) {
-    if (isUsageOrigin(a) || isUsageOrigin(b)) return false;
     if (b.origin && b.origin.includes(a.idiom)) return true;
     if (a.origin && a.origin.includes(b.idiom)) return true;
+    if (isUsageOrigin(a) || isUsageOrigin(b)) return false; // a usage note tells no story: it takes no part in the shared-run comparison
     if (!a.origin || !b.origin) return false;
     const A = originGrams(a);
     for (const g of originGrams(b)) if (A.has(g)) return true;
