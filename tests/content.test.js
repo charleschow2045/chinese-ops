@@ -1501,7 +1501,10 @@ t("idiom 10j: the settled facts of the 典 idioms (user-specified sources and th
   assert.ok(o("滴水穿石").includes("《尸子》") && o("開卷有益").includes("《澠水燕談錄》") && o("集思廣益").includes("《三國志．蜀書．董和傳》"));
   assert.ok(o("草船借箭").includes("小說《三國演義》") && o("草船借箭").includes("並非正史記載"));
   // sources that disagree between 成語典 and 漢典 are NOT written as a book name
-  assert.ok(!/《/.test(o("危如累卵")) && !/《/.test(o("騎虎難下")) && !/《/.test(o("夢筆生花")) && !/《/.test(o("胸有成竹")));
+  assert.ok(!/《/.test(o("危如累卵")) && !/《/.test(o("騎虎難下")));
+  // 階段 10k: 夢筆生花 and 胸有成竹 now cite a verified source at the end of the first sentence (用戶核實後)
+  assert.ok(o("夢筆生花").includes("（見《開元天寶遺事》）") && !o("夢筆生花").includes("《雲仙雜記》"));
+  assert.ok(o("胸有成竹").includes("（見蘇軾《文與可畫篔簹谷偃竹記》）") && o("胸有成竹").includes("相傳北宋畫家文與可"));
   assert.ok(!o("騎虎難下").includes("《晉書》") && !o("夢筆生花").includes("《雲仙雜記》"));
 });
 
@@ -1576,7 +1579,7 @@ t("history 8c: the 12 new stories are present at the end, 3 questions each, in �
 
 // ---- 階段 10h: 15 new 中二 (s2) stories --------------------------------------------------------------------------------------
 const HISTORY_10H = ["xi-men-bao-zhi-ye", "zi-chan-bu-hui-xiang-xiao", "wei-zheng-jian-tang-tai-zong", "xin-ling-jun-qie-fu-jiu-zhao", "mian-chi-zhi-hui", "xiao-he-zhui-han-xin", "zhang-liang-yi-qiao-jin-lu", "ban-chao-tou-bi-cong-rong", "zu-ti-wen-ji-qi-wu", "yang-zhen-si-zhi", "ji-zha-gua-jian", "kun-yang-zhi-zhan", "yi-ling-zhi-zhan", "zheng-cheng-gong-shou-fu-tai-wan", "deng-shi-chang-yu-huang-hai-hai-zhan"];
-const HISTORY_10H_PENDING = ["xi-men-bao-zhi-ye", "zhang-liang-yi-qiao-jin-lu", "zu-ti-wen-ji-qi-wu", "kun-yang-zhi-zhan", "zheng-cheng-gong-shou-fu-tai-wan", "deng-shi-chang-yu-huang-hai-hai-zhan"];
+const HISTORY_10H_PENDING = ["zu-ti-wen-ji-qi-wu", "kun-yang-zhi-zhan", "zheng-cheng-gong-shou-fu-tai-wan", "deng-shi-chang-yu-huang-hai-hai-zhan"];
 const h10 = (id) => HISTORY.find((x) => x.id === id);
 const h10Text = (id) => JSON.stringify([h10(id).story, h10(id).questions, h10(id).lesson, h10(id).characters, h10(id).sourceRef, h10(id).sourceNote || ""]);
 
@@ -1614,14 +1617,30 @@ t("history 10h: 書面語, no 「中三」 / 「教育局」 / 「屬於中二�
   }
 });
 
-t("history 10h: 待核 stories (西門豹, 張良, 祖逖, 昆陽, 鄭成功, 鄧世昌) say 待核 in sourceNote or sourceRef", () => {
+t("階段 10k: 懸樑刺股 says 漢代孫敬 (not 東漢), 祖逖 opens 「祖逖年輕時，和朋友劉琨…」 and names 劉琨 once before 踢醒; 西門豹 / 張良 say 情節已對照《史記》原文", () => {
+  const xl = idiomByText("懸樑刺股").origin;
+  assert.ok(xl.includes("相傳漢代孫敬讀書時") && !xl.includes("東漢孫敬") && xl.includes("戰國時，蘇秦讀書疲倦想睡"));
+  const zt = HISTORY.find((x) => x.id === "zu-ti-wen-ji-qi-wu");
+  assert.ok(zt.story.startsWith("祖逖年輕時，和朋友劉琨睡在同一張被子裏。") && !zt.story.includes("東晉時，祖逖") && zt.story.includes("就把劉琨踢醒") && !zt.story.includes("朋友劉琨踢醒"));
+  assert.strictEqual(zt.period, "東晉／十六國");
+  assert.strictEqual(zt.sortYear, 313);
+  assert.strictEqual(zt.sourceRef, "《晉書．祖逖傳》");
+  for (const id of ["xi-men-bao-zhi-ye", "zhang-liang-yi-qiao-jin-lu"]) {
+    const h = HISTORY.find((x) => x.id === id);
+    assert.ok(h.sourceNote.includes("情節已對照《史記》原文") && !/待核/.test(h.sourceNote + h.sourceRef));
+  }
+  assert.ok(HISTORY.find((x) => x.id === "xi-men-bao-zhi-ye").story.includes("引漳水") || HISTORY.find((x) => x.id === "xi-men-bao-zhi-ye").sourceNote.includes("引漳水"), "西門豹: 引漳水 unchanged");
+});
+
+t("history 10h: 待核 stories (祖逖, 昆陽, 鄭成功, 鄧世昌; 西門豹 and 張良 were checked against 《史記》 in 階段 10k) say 待核 in sourceNote or sourceRef", () => {
   for (const id of HISTORY_10H_PENDING) {
     const s = h10(id);
     assert.ok(/待核/.test((s.sourceNote || "") + s.sourceRef), `${id}: 待核 missing`);
   }
   // the other nine are the verified ones and do not claim 待核
   for (const id of HISTORY_10H.filter((x) => !HISTORY_10H_PENDING.includes(x))) assert.ok(!/待核/.test(h10(id).sourceRef), `${id}: sourceRef`);
-  assert.ok(/原文待核/.test(h10("xi-men-bao-zhi-ye").sourceNote) && /褚少孫/.test(h10("xi-men-bao-zhi-ye").sourceNote + h10("xi-men-bao-zhi-ye").sourceRef));
+  assert.ok(/褚少孫/.test(h10("xi-men-bao-zhi-ye").sourceNote + h10("xi-men-bao-zhi-ye").sourceRef));
+  for (const id of ["xi-men-bao-zhi-ye", "zhang-liang-yi-qiao-jin-lu"]) assert.ok(h10(id).sourceNote.includes("情節已對照《史記》原文") && !/待核/.test(h10(id).sourceNote + h10(id).sourceRef), `${id}: checked against 《史記》`);
   assert.ok(/《清史稿》/.test(h10("deng-shi-chang-yu-huang-hai-hai-zhan").sourceRef) && /原文待核/.test(h10("deng-shi-chang-yu-huang-hai-hai-zhan").sourceRef));
   assert.ok(/出處待核/.test(h10("zheng-cheng-gong-shou-fu-tai-wan").sourceRef));
 });
