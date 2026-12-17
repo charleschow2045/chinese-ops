@@ -16,6 +16,7 @@ window.App = window.App || {};
   const ACCENT = MODULE_ACCENTS.classicalProse;
   const { FixedQuizFlow, QuestionBlock } = window.App.QuizQuestion;
   const ClassicalProseQuiz = window.App.ClassicalProseQuiz;
+  const ClassicalWordQuiz = window.App.ClassicalWordQuiz;
   const { CLASSICAL_PROSE_ITEMS, CLASSICAL_PROSE_LEVEL_LABEL } = window.App.Content;
   const { AudioButtons } = window.App;
 
@@ -262,7 +263,114 @@ window.App = window.App || {};
     );
   }
 
-  function ListViewA2({ levelEmpty, filtered, filterLevel, setFilterLevel, mistakes, onlyMistakes, setOnlyMistakes, onBack, openItem, poolSize, poolLabel, onStartMixed }) {
+  // ---------------------------------------------------------------------
+  // 文言字詞 (階段 11a). classicalWordQuiz.jsx builds plain question objects (options already shuffled); the screen shows the 原句 with
+  // the word being asked about marked (bold, accent colour, underline), the prompt, the options (QuestionBlock) and, after the answer,
+  // the explanation written in the content file.
+  // ---------------------------------------------------------------------
+  function SentenceWithWord({ sentence, word }) {
+    const at = sentence.indexOf(word);
+    if (at < 0) return <span>{sentence}</span>;
+    return (
+      <span>
+        {sentence.slice(0, at)}
+        <span style={{ fontWeight: 900, color: A2.accD, borderBottom: `3px solid ${A2.accD}`, paddingBottom: 1 }}>{word}</span>
+        {sentence.slice(at + word.length)}
+      </span>
+    );
+  }
+
+  function wordToQuestion(q, titleOf) {
+    const prompt = (
+      <div>
+        <p style={headingStyle}>文言字詞 · {ClassicalWordQuiz.TYPE_LABEL[q.kind]}</p>
+        <p className="font-serif" style={{ ...stemStyle, marginBottom: 4 }}>《{titleOf(q.passageId)}》</p>
+        <p className="font-serif" style={{ ...stemStyle, wordBreak: "break-word" }}>
+          <SentenceWithWord sentence={q.sentence} word={q.word} />
+        </p>
+        <p style={{ margin: 0 }}>{q.prompt}</p>
+      </div>
+    );
+    return { itemId: q.itemId, passageId: q.passageId, explanation: q.explanation, prompt, options: q.options, correctIndex: q.correctIndex };
+  }
+
+  // A wrong answer puts the question's passage into the 文言文選讀 錯題本 (passage granularity, same rule as 綜合練習); a right answer
+  // never takes it out.
+  function WordPracticeSession({ pool, onBack, onFinish, onAnswerItem }) {
+    const [questions] = useState(() => {
+      const titleOf = (id) => (CLASSICAL_PROSE_ITEMS.find((p) => p.id === id) || {}).title || "";
+      return ClassicalWordQuiz.buildQuestions(pool, ClassicalWordQuiz.QUESTION_COUNT).map((q) => wordToQuestion(q, titleOf));
+    });
+    const [qIndex, setQIndex] = useState(0);
+    const [selected, setSelected] = useState(null);
+    const [correctCount, setCorrectCount] = useState(0);
+    const [done, setDone] = useState(false);
+
+    const q = questions[qIndex];
+    const answered = selected !== null;
+    const isLast = qIndex === questions.length - 1;
+
+    function selectOption(i) {
+      if (answered) return;
+      setSelected(i);
+      if (i === q.correctIndex) setCorrectCount((c) => c + 1);
+      else onAnswerItem(q.passageId, false);
+    }
+
+    function handleNext() {
+      if (isLast) {
+        setDone(true);
+      } else {
+        setQIndex((x) => x + 1);
+        setSelected(null);
+      }
+    }
+
+    if (done) {
+      return (
+        <PaperCard accent={ACCENT} className="text-center">
+          <p className="text-5xl mb-2">🎉</p>
+          <h2 className="text-xl mb-1" style={{ color: A2.ink, fontWeight: 900, fontFamily: A2.font }}>
+            練習完成！
+          </h2>
+          <p className="text-lg font-bold mb-4" style={{ color: A2.accD, fontFamily: A2.font }}>
+            答對了 {correctCount} / {questions.length} 題
+          </p>
+          <InkButton accent={ACCENT} className="w-full" onClick={() => onFinish(correctCount, questions.length)}>
+            完成
+          </InkButton>
+        </PaperCard>
+      );
+    }
+
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <A2BackButton label="← 返回" onClick={onBack} />
+          <span style={{ color: A2.sub, fontSize: 14, fontWeight: 700, fontFamily: A2.font }}>
+            文言字詞 · 第 {qIndex + 1} / {questions.length} 題
+          </span>
+        </div>
+
+        <PaperCard accent={ACCENT}>
+          <QuestionBlock q={q} selected={selected} onSelect={selectOption} accent={ACCENT} />
+          {answered && (
+            <div className="rounded-2xl mt-3 px-4 py-3" style={{ background: A2.row, border: `1px solid ${A2.rowBd}`, fontFamily: A2.font }}>
+              <p style={{ fontSize: 14, fontWeight: 900, color: A2.sub, margin: "0 0 2px" }}>解釋</p>
+              <p style={{ fontSize: 16, color: A2.ink, margin: 0, lineHeight: 1.7 }}>{q.explanation}</p>
+            </div>
+          )}
+          {answered && (
+            <InkButton accent={ACCENT} className="w-full mt-4" onClick={handleNext}>
+              {isLast ? "完成 🎉" : "下一題 →"}
+            </InkButton>
+          )}
+        </PaperCard>
+      </div>
+    );
+  }
+
+  function ListViewA2({ levelEmpty, filtered, filterLevel, setFilterLevel, mistakes, onlyMistakes, setOnlyMistakes, onBack, openItem, poolSize, poolLabel, onStartMixed, wordCount, wordLabel, wordEmpty, onStartWord }) {
     const mistakeCount = (mistakes || []).length;
     const canMix = ClassicalProseQuiz.canPractice({ length: poolSize });
     return (
@@ -288,6 +396,17 @@ window.App = window.App || {};
               目前程度的篇章少於 {ClassicalProseQuiz.MIN_POOL} 篇，未能進行綜合練習。請選擇其他程度。
             </p>
           )}
+        </PaperCard>
+
+        <PaperCard>
+          <h2 style={{ ...A2_LABEL, marginBottom: 4 }}>文言字詞</h2>
+          <p style={{ fontSize: 14, color: A2.sub, margin: "0 0 10px", lineHeight: 1.7 }}>
+            由「{wordLabel}」{wordCount} 題隨機出 {Math.min(ClassicalWordQuiz.QUESTION_COUNT, wordCount)} 題：通假字、一字多義和詞類活用。
+          </p>
+          <InkButton accent={ACCENT} className="w-full" disabled={wordCount < 1} onClick={onStartWord}>
+            開始文言字詞 🔤
+          </InkButton>
+          {wordEmpty && <A2LevelNotice level={filterLevel} />}
         </PaperCard>
 
         <PaperCard>
@@ -325,12 +444,13 @@ window.App = window.App || {};
   }
 
   function ClassicalProseModule({ level, mistakes, onBack, onRecordPractice, onAnswerItem }) {
-    const [view, setView] = useState("list"); // list | passage | questions | mixed
+    const [view, setView] = useState("list"); // list | passage | questions | mixed | word
     useScrollToTop(view);
     const [filterLevel, setFilterLevel] = useState(level || "all");
     const [onlyMistakes, setOnlyMistakes] = useState(false);
     const [selectedId, setSelectedId] = useState(null);
     const [mixedPool, setMixedPool] = useState([]);
+    const [wordPool, setWordPool] = useState([]);
 
     // 階段 10: a level with no text at all (中二 for now) shows every level instead, with a one-line note
     const levelView = itemsForLevel(CLASSICAL_PROSE_ITEMS, filterLevel);
@@ -360,6 +480,22 @@ window.App = window.App || {};
     function finishMixed(correctCount, total) {
       onRecordPractice(correctCount, total);
       setView("list");
+    }
+
+    // 文言字詞 (階段 11a): the questions follow the level of their passage; a level without a question shows all (with a note)
+    const wordView = ClassicalWordQuiz.poolForLevel(filterLevel);
+    const wordLabel = wordView.empty || filterLevel === "all" ? "全部" : CLASSICAL_PROSE_LEVEL_LABEL[filterLevel];
+    function startWord() {
+      setWordPool(wordView.items);
+      setView("word");
+    }
+    function finishWord(correctCount, total) {
+      onRecordPractice(correctCount, total);
+      setView("list");
+    }
+
+    if (view === "word") {
+      return <WordPracticeSession pool={wordPool} onBack={() => setView("list")} onFinish={finishWord} onAnswerItem={onAnswerItem} />;
     }
 
     if (view === "mixed") {
@@ -396,6 +532,10 @@ window.App = window.App || {};
         poolSize={levelView.items.length}
         poolLabel={poolLabel}
         onStartMixed={startMixed}
+        wordCount={wordView.items.length}
+        wordLabel={wordLabel}
+        wordEmpty={wordView.empty}
+        onStartWord={startWord}
       />
     );
   }

@@ -1,0 +1,305 @@
+// 階段 11a — 文言字詞 (src/content/classicalWordContent.jsx, src/classicalWordQuiz.jsx, the 文言字詞 entry of ClassicalProseModule.jsx).
+// Runs — node tests/classical-word-quiz.test.js
+// Content and generator are plain JavaScript, so they are loaded into a node:vm sandbox as the browser loads them (seeded Math.random).
+// The screen (JSX) is checked in a real browser; here only its wiring is checked by reading the source.
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const { loadStorage, makeRunner } = require("./helpers");
+const t = makeRunner("classical-word-quiz");
+
+const SRC = path.join(__dirname, "..", "src");
+const read = (f) => fs.readFileSync(path.join(SRC, f), "utf8");
+const QUIZ_FILE = process.env.CLASSICAL_WORD_QUIZ_FILE || path.join(SRC, "classicalWordQuiz.jsx");
+
+function load(seed, patch) {
+  const ctx = { window: { App: {} } };
+  vm.createContext(ctx);
+  let s = seed >>> 0;
+  ctx.Math = Object.create(Math);
+  ctx.Math.random = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  for (const f of ["quizUtils.jsx", "content/classicalProseContent.jsx", "content/classicalWordContent.jsx"]) {
+    vm.runInContext(read(f), ctx);
+  }
+  if (patch) patch(ctx.window.App);
+  vm.runInContext(fs.readFileSync(QUIZ_FILE, "utf8"), ctx);
+  return ctx.window.App;
+}
+
+const App = load(20261217);
+const WORDS = App.Content.CLASSICAL_WORD_ITEMS;
+const PROSE = App.Content.CLASSICAL_PROSE_ITEMS;
+const Q = App.ClassicalWordQuiz;
+const proseById = Object.fromEntries(PROSE.map((p) => [p.id, p]));
+const wordById = Object.fromEntries(WORDS.map((w) => [w.id, w]));
+const TYPES = ["tongjia", "duoyi", "huoyong"];
+
+// text a child can see
+const shown = (w) => [w.prompt, w.sentence, w.word, w.explanation, ...w.options].join("\n");
+
+// ---- 題庫完整性 --------------------------------------------------------------------------------------------------------
+t("題庫有 44 題，id 唯一（wyc-01 … wyc-44）", () => {
+  assert.equal(WORDS.length, 44);
+  assert.equal(new Set(WORDS.map((w) => w.id)).size, 44);
+  WORDS.forEach((w, i) => assert.equal(w.id, "wyc-" + String(i + 1).padStart(2, "0")));
+});
+
+t("每題只有約定的欄位，type 只係 tongjia / duoyi / huoyong，三類題數 12 / 16 / 16", () => {
+  const keys = ["answerIndex", "explanation", "id", "options", "passageId", "prompt", "sentence", "type", "word"];
+  const count = { tongjia: 0, duoyi: 0, huoyong: 0 };
+  for (const w of WORDS) {
+    assert.deepEqual(Object.keys(w).sort(), keys, w.id);
+    assert(TYPES.includes(w.type), w.id + " type " + w.type);
+    count[w.type]++;
+  }
+  assert.deepEqual(count, { tongjia: 12, duoyi: 16, huoyong: 16 });
+});
+
+t("options 長度 4 且互不相同，answerIndex 在 0–3，字串非空", () => {
+  for (const w of WORDS) {
+    assert(Array.isArray(w.options) && w.options.length === 4, w.id);
+    assert.equal(new Set(w.options).size, 4, w.id + " options differ");
+    w.options.forEach((o) => assert(typeof o === "string" && o.trim() === o && o.length > 0, w.id));
+    assert(Number.isInteger(w.answerIndex) && w.answerIndex >= 0 && w.answerIndex <= 3, w.id);
+  }
+});
+
+t("passageId 對應文言文庫的篇章；sentence 是該篇 lines 合併後的子字串；word 在 sentence 內；explanation / prompt 非空", () => {
+  for (const w of WORDS) {
+    const p = proseById[w.passageId];
+    assert(p, w.id + " passage " + w.passageId);
+    assert(p.lines.join("").includes(w.sentence), w.id + " sentence not in " + w.passageId);
+    assert(w.sentence.includes(w.word), w.id + " word not in sentence");
+    assert(w.explanation.trim().length > 0 && w.prompt.trim().length > 0, w.id);
+    assert(w.prompt.includes("「" + w.word + "」"), w.id + " prompt names the word");
+  }
+});
+
+t("選項不得有兩個同為正確（通假字題的選項不含被問的字本身）；explanation 不提及選項次序", () => {
+  for (const w of WORDS) {
+    if (w.type === "tongjia") assert(!w.options.includes(w.word), w.id + " option equals the asked word");
+    assert(!/選項|第[一二三四1-4]個|[ABCD]項|上一個|下一個/.test(w.explanation), w.id + " explanation names an option position");
+  }
+});
+
+t("本批題目涉及的篇章：10 篇，每篇至少 1 題；程度分佈 中二 43 / 中一 1 / 小五 0 / 小六 0", () => {
+  const per = {};
+  WORDS.forEach((w) => (per[w.passageId] = (per[w.passageId] || 0) + 1));
+  assert.equal(Object.keys(per).length, 10);
+  Object.entries(per).forEach(([id, n]) => assert(n >= 1, id + " has " + n));
+  const lv = { p5: 0, p6: 0, s1: 0, s2: 0 };
+  WORDS.forEach((w) => lv[proseById[w.passageId].level]++);
+  assert.deepEqual(lv, { p5: 0, p6: 0, s1: 1, s2: 43 });
+});
+
+// ---- 內容規範 ----------------------------------------------------------------------------------------------------------
+// simplified-only characters that are easy to slip in (the app writes 着 / 裏 / 峯 like the rest of the library, so those are NOT listed)
+const SIMPLIFIED =
+  "这个们说话时为过还没对关于来国学会开发长门问间见车东马鸟鱼风飞书读写爱听觉观买卖记认让该语请谁样应从众边进远运选达连递强弹张归当总丽乐乔习乡买乱争于亏云亚产亲亿仅仆从仑仓们价众优伙会伟传伤伦伪体余佣侠侣侦侧侨俭债倾偿储儿兑党兰养兽内册写军农冯决况冻净凉减凤凭凯击凿刘则刚创删别刮制刹剑剧劝办务动励劲励劳势勋区医华协单卖卢卫却厂厅历压厌厕县参双发变叙叶号叹吁听启吴呐员呜周咏咸响哑哗唤啬啭喷嘱团园围图圆圣场坏块坚坛坝坟坠垄垒垦垫埘墙壮声壳处备复够头夹夺奋奖妇妈妆姗娄娇孙学宁宝实宠审宪宫宽宾对寻导寿将尔尘尝层属岁岂岗岛岭峡崭巩币帅师帐帘带帮干并广庄庆库应庙废开异弃张弥弯归录彦彻忆忧怀态怜总恋恶恼悬惊惨惩惭愤愿懒戏战户扑执扩扫扬扰抚抢护报担拟拥择挂挚挠挡挣挥损换捡据掳掷揽摄摆摇摊撑撵擞敌敛数斋断无旧时旷昙显晋晒晓晕暂术朴机杀杂权条来杨极构枪柜标栈栋栏树样档桥梦检棱椭楼榄榇横欢欧殁殇残殴毁毕毙毡气汇汉污汤沟没沥沦沧泞泪泽洁洒浅浆浇浊测济浑浓涛涝涡涣涤润涨涩淀渊渐渔温游湾湿溃溅滚满滤滥滨滩灭灯灵灾灿炉炖炜点炼炽烁烂烃烛烟烦烧烫热焕爷爹牍牵犊状犹狈狞独狭狮狱猎猪猫献获玛环现玺琐瑶瓮电画畅畴疗疟疮疯痉痒痪痴癞皑盏盐监盖盘眯着睁睐矫矿码砖砚础硕确碍礼祸禀离种积称秽稳穷窃窍竖竞笔笋笼笾筑筛筹签简箓箩类粮紧纠红纤约级纪纫纬纯纱纲纳纵纷纸纹纺纽线练组绅细织终绊绍经绑绒结绕绘给络绝绞统继绩绪续维绵绸综绽绿缀缅缆缓缔编缘缚缝缠缤缩缴罗罚罢羁羡翘耸耻聂职联聪肃肠肤肿胀胁胆胜脉脏脑脚脱脸腊腾舆舰艰艺节芦苇范茎荆荐荚荣药莱莲获莹萝萨葱蒋蓝蔑蔷蕴薮虏虑虚虫虾蚀蚁蛊蛮蜡衅补衬袄装裤见观规视览觉誉誊计订认讨让训议讯记讲讳讶许论讼设访证评识诈诉诊词译试诗诚话诞诡询该详诫诬语误诱说诵请诸诺读课谁调谅谆谈谊谋谍谎谐谓谚谜谢谤谦谨谬谭贝贞负贡财责贤败账货质贩贪贫贬购贮贯贰贴贵贷贸费贺贼贾贿赁赂赃资赊赋赌赎赏赐赔赖赚赛赞赠赢赵赶趋趱跃践踊踌蹒躏车轧轨轩转轮软轰轴轻载轿较辅辆辈辉辑输辖辙辞辩辫边达迁过迈运还进远违连迟适选逊递逻遗邓邝邮邻郁郑酝酱释里鉴銮针钉钓钗钙钝钞钟钠钢钥钦钩钮钱钳钻银铁铃铅铜铭铲链销锁锄锅锈锋锐错锡锣锤锦键锯锹镇镜镰长门闪闭问闯闰间闷闸闹闻闽阀阅阔队阳阴阵阶际陆陈陕陨险随隐难雏雾霁静顶项顺须顽顾顿颁颂预领颇颈频颗题颜额颠风飘飞饥饭饮饰饱饲饵饶饺饼饿馆馈馋首驳驴驶驻驼驾骂骄骆验骏骗骤髅鬓鱼鲁鲜鸟鸡鸣鸥鸦鸭鸳鸿鹅鹊鹏鹤鹰鹿麦黄黉齐齿龄龙龟";
+// a few characters in the list above are ordinary traditional characters (the list was typed from a simplified table) — drop them
+const NOT_SIMPLIFIED = new Set(Array.from("于云周干并广余荆着里黄后表范别当势只出向了发才里曲污首"));
+const SIMPLIFIED_SET = new Set(Array.from(SIMPLIFIED).filter((c) => !NOT_SIMPLIFIED.has(c)));
+
+t("全部文字用繁體中文（無簡體字），並且不出現「中三」「中二」", () => {
+  for (const w of WORDS) {
+    const text = shown(w);
+    const bad = Array.from(text).filter((c) => SIMPLIFIED_SET.has(c));
+    assert.deepEqual(bad, [], w.id + " simplified: " + bad.join(""));
+    assert(!/中三|中二/.test(text), w.id + " mentions a level");
+  }
+});
+
+t("書面語：無粵語口語字，「同」只用於一般詞語", () => {
+  const colloquial = /[呢咩嘅咗唔喺啲哋嘢佢冇乜嚟嗰咁]|點解|邊個|而家|即刻|好似/;
+  for (const w of WORDS) {
+    assert(!colloquial.test([w.prompt, w.explanation, ...w.options].join("\n")), w.id + " colloquial");
+    const stripped = shown(w).replace(/同學|同時|相同|共同|同情|不同|同一|同樣|同鄉|同窗|同類|同宗族|同「/g, "");
+    assert(!/同/.test(stripped) || w.sentence.includes("同"), w.id + " 同");
+  }
+});
+
+t("畫面不寫「某題屬於某級」或「教育局」", () => {
+  const src = read("ClassicalProseModule.jsx");
+  const block = src.slice(src.indexOf("文言字詞 (階段 11a)"), src.indexOf("function ListViewA2"));
+  assert(block.length > 500);
+  assert(!/屬於|教育局|中三/.test(block));
+  assert(!/屬於|教育局|中三/.test(fs.readFileSync(QUIZ_FILE, "utf8").replace(/\/\/.*$/gm, "")));
+});
+
+// ---- 出題邏輯 ----------------------------------------------------------------------------------------------------------
+t("程度：題目跟隨所屬篇章的 level（沒有自己的 level）", () => {
+  const withLv = Q.itemsWithLevel();
+  assert.equal(withLv.length, 44);
+  for (const w of withLv) assert.equal(w.level, proseById[w.passageId].level);
+  WORDS.forEach((w) => assert(!("level" in w), w.id + " has its own level"));
+  const count = (lv) => Q.poolForLevel(lv).items.length;
+  assert.equal(count("s2"), 43);
+  assert.equal(count("s1"), 1);
+  assert.equal(count("all"), 44);
+  for (const lv of ["s2", "s1"]) {
+    const v = Q.poolForLevel(lv);
+    assert.equal(v.empty, false);
+    v.items.forEach((w) => assert.equal(proseById[w.passageId].level, lv));
+  }
+});
+
+t("某程度沒有題（小五 / 小六）：沿用現有做法，改用全部 44 題並標示 empty", () => {
+  for (const lv of ["p5", "p6"]) {
+    const v = Q.poolForLevel(lv);
+    assert.equal(v.empty, true, lv);
+    assert.equal(v.items.length, 44, lv);
+  }
+  assert.equal(Q.poolForLevel("all").empty, false);
+  assert.equal(Q.poolForLevel(undefined).empty, false);
+});
+
+t("一節 10 題、沒有重複的題（每個 id 最多一次）；全庫、中二各 500 節", () => {
+  for (const lv of ["all", "s2", "p5"]) {
+    const pool = Q.poolForLevel(lv).items;
+    for (let r = 0; r < 500; r++) {
+      const qs = Q.buildQuestions(pool, Q.QUESTION_COUNT);
+      assert.equal(qs.length, 10, lv);
+      assert.equal(new Set(qs.map((q) => q.itemId)).size, 10, lv + " duplicate");
+    }
+  }
+  assert.equal(Q.QUESTION_COUNT, 10);
+});
+
+t("各題都會被抽到（3000 節全庫，44 題都出現過），而且次序隨機", () => {
+  const pool = Q.poolForLevel("all").items;
+  const seen = new Set();
+  const first = {};
+  for (let r = 0; r < 3000; r++) {
+    const qs = Q.buildQuestions(pool);
+    qs.forEach((q) => seen.add(q.itemId));
+    first[qs[0].itemId] = (first[qs[0].itemId] || 0) + 1;
+  }
+  assert.equal(seen.size, 44);
+  assert(Object.keys(first).length >= 40, "first question varies");
+});
+
+t("級別篩選正確：中二池只問中二篇章、中一池只問中一篇章", () => {
+  for (const lv of ["s2", "s1"]) {
+    const pool = Q.poolForLevel(lv).items;
+    for (let r = 0; r < 200; r++) {
+      Q.buildQuestions(pool).forEach((q) => assert.equal(proseById[q.passageId].level, lv));
+    }
+  }
+});
+
+t("題庫不夠就有幾多出幾多：中一 1 題 → 1 題；空池 → 0 題；少於 10 題的池全部出", () => {
+  assert.equal(Q.buildQuestions(Q.poolForLevel("s1").items).length, 1);
+  assert.equal(Q.buildQuestions([]).length, 0);
+  assert.equal(Q.buildQuestions(null).length, 0);
+  const seven = Q.poolForLevel("all").items.slice(0, 7);
+  const qs = Q.buildQuestions(seven);
+  assert.equal(qs.length, 7);
+  assert.deepEqual(qs.map((q) => q.itemId).sort(), seven.map((w) => w.id).sort());
+  assert(Q.canPractice(seven) && !Q.canPractice([]));
+});
+
+t("文字不被改動，選項重新打亂但 correctIndex 仍指向同一個答案（全庫逐題 × 100 次）", () => {
+  for (const w of WORDS) {
+    for (let r = 0; r < 100; r++) {
+      const [q] = Q.buildQuestions([w], 1);
+      assert.equal(q.itemId, w.id);
+      assert.equal(q.passageId, w.passageId);
+      assert.equal(q.kind, w.type);
+      assert.equal(q.word, w.word);
+      assert.equal(q.sentence, w.sentence);
+      assert.equal(q.prompt, w.prompt);
+      assert.equal(q.explanation, w.explanation);
+      assert.deepEqual([...q.options].sort(), [...w.options].sort(), w.id);
+      assert.equal(q.options[q.correctIndex], w.options[w.answerIndex], w.id);
+    }
+  }
+});
+
+t("選項次序真的會變，答案位置大致平均（4 格各 15%–35%）", () => {
+  const pool = Q.poolForLevel("all").items;
+  const slots = [0, 0, 0, 0];
+  let moved = 0;
+  let n = 0;
+  for (let r = 0; r < 1500; r++) {
+    for (const q of Q.buildQuestions(pool)) {
+      slots[q.correctIndex]++;
+      n++;
+      if (q.options.join("|") !== wordById[q.itemId].options.join("|")) moved++;
+    }
+  }
+  slots.forEach((c) => assert(c / n > 0.15 && c / n < 0.35, "slot share " + c / n));
+  assert(moved / n > 0.5, "options are shuffled");
+});
+
+t("題庫被改壞時（缺篇章的題）：不會出錯，只是沒有 level、不會入任何程度池", () => {
+  const items = [{ ...WORDS[0], passageId: "no-such-passage" }, WORDS[1]];
+  const v = Q.poolForLevel("s2", items);
+  assert.deepEqual(v.items.map((w) => w.id), ["wyc-02"]);
+});
+
+// ---- 畫面接線（讀原始碼；畫面本身用瀏覽器驗證）---------------------------------------------------------------------------
+t("模組接線：入口、一節只記錄一次練習、答錯才記錄錯題（篇章層級）、答對不移除", () => {
+  const src = read("ClassicalProseModule.jsx");
+  const sess = src.slice(src.indexOf("function WordPracticeSession"), src.indexOf("function ListViewA2"));
+  assert(/else onAnswerItem\(q\.passageId, false\)/.test(sess));
+  assert(!/onAnswerItem\(q\.passageId, true\)/.test(sess));
+  assert.equal((sess.match(/onFinish\(/g) || []).length, 1);
+  assert(/function finishWord\(correctCount, total\) \{\s*onRecordPractice\(correctCount, total\);\s*setView\("list"\);/.test(src));
+  assert(/view === "word"/.test(src));
+  assert(src.includes("開始文言字詞"));
+  assert(src.includes("<h2 style={{ ...A2_LABEL, marginBottom: 4 }}>文言字詞</h2>"));
+  assert(sess.includes("q.explanation"));
+});
+
+t("index.html 載入順序：題庫 → 出題邏輯 → 模組", () => {
+  const h = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const at = (f) => h.indexOf(f);
+  assert(at("classicalProseContent.jsx") < at("classicalWordContent.jsx"));
+  assert(at("classicalWordContent.jsx") < at("classicalWordQuiz.jsx"));
+  assert(at("classicalWordQuiz.jsx") < at("ClassicalProseModule.jsx"));
+  assert(at("quizUtils.jsx") < at("classicalWordQuiz.jsx"));
+});
+
+// ---- 向後相容 / storage ------------------------------------------------------------------------------------------------
+t("沒有新增任何儲存欄位：新檔案不碰 localStorage，Storage.jsx 沒有提到文言字詞", () => {
+  for (const f of ["content/classicalWordContent.jsx", "classicalWordQuiz.jsx"]) {
+    assert(!/localStorage|chineseOps:/.test(read(f)), f);
+  }
+  assert(!/文言字詞|ClassicalWord|classicalWord/.test(read("Storage.jsx")));
+});
+
+t("舊資料（沒有任何新欄位）照常載入；完成一節文言字詞後的進度和錯題可以存取、備份來回", () => {
+  const { S: S0 } = loadStorage();
+  // the oldest save shape: only `level` and `moduleProgress` (no daily / streak / stats, and the classicalProse entry has no `mistakes`)
+  const old = { level: "s2", moduleProgress: Object.fromEntries(S0.MODULES.map((m) => [m.key, { practiceStats: { correct: 4, attempts: 8 } }])) };
+  const { S, store } = loadStorage({ initial: old });
+  let st = S.loadState();
+  assert.equal(st.level, "s2");
+  assert.deepEqual(st.moduleProgress.classicalProse, { practiceStats: { correct: 4, attempts: 8 }, mistakes: [] });
+  // what Root does at the end of a 文言字詞 session: one practice record + a mistake per wrong passage
+  st = S.recordPracticeResult(st, "classicalProse", 7, 10);
+  st = S.addMistake(st, "classicalProse", "yu-gong-yi-shan");
+  S.saveState(st);
+  const back = S.loadState();
+  assert.deepEqual(back.moduleProgress.classicalProse, { practiceStats: { correct: 11, attempts: 18 }, mistakes: ["yu-gong-yi-shan"] });
+  assert(Object.keys(store).every((k) => k === "chineseOps:v1"));
+  const parsed = S.parseBackup(JSON.stringify(S.buildBackup(back)));
+  assert(parsed.ok, JSON.stringify(parsed));
+  assert.deepEqual(parsed.state.moduleProgress.classicalProse, back.moduleProgress.classicalProse);
+});
+
+t("測試模式：只寫 chineseOps:test，從不寫 chineseOps:v1", () => {
+  const { S, store } = loadStorage({ search: "?today=2026-10-12" });
+  let st = S.loadState();
+  st = S.recordPracticeResult(st, "classicalProse", 3, 10);
+  st = S.addMistake(st, "classicalProse", "mai-gan-zhe-yan");
+  S.saveState(st);
+  assert.deepEqual(Object.keys(store), ["chineseOps:test"]);
+  assert(!("chineseOps:v1" in store));
+});
+
+t.done();
