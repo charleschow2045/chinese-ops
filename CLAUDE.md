@@ -1475,7 +1475,7 @@ Modelled on the sibling `english-ops` (`DailyMissions.jsx` / `BadgesScreen.jsx` 
 Pure-node tests for the logic in `src/Storage.jsx` (backup, daily missions, streak / 保護符, badges,
 notices, 測試模式) and for the content files `rhetoricContent.jsx` / `essayContent.jsx` (`content.test.js`). **Optional dev tooling — the app itself still needs no Node, no build step.**
 - **Run all:** `node tests/run-all.js` (from the repo root; Node 18+; no `npm install`; exit code 0 =
-  all passed). Run one file: `node tests/storage.test.js`. Expected today: 15 files, **417 tests** (階段 10j 審核後修正: +1 lock test in `content.test.js`, +1 sameStory scan test in `idiom-quiz.test.js` = 417; 階段 10j: +7 in `content.test.js`, +1 in `idiom-quiz.test.js` = 415; before it: 階段 10i (+1 in 審核後修正 `content.test.js`): +9 in `content.test.js`, +7 in `poetry-quiz.test.js` = 406; before it: 朗讀控制 365 + 階段 9f: +9 in `history-quiz.test.js`, +1 in `level.test.js` = 375; 階段 10h: +8 in `content.test.js`, +5 in `history-quiz.test.js`, +1 in `level.test.js` = 389; 階段 10h 審核後修正: +1 in `content.test.js` = 390).
+  all passed). Run one file: `node tests/storage.test.js`. Expected today: 15 files, **418 tests** (階段 10k: +1 lock test in `content.test.js` = 418; before it: 417 — 階段 10j 審核後修正: +1 lock test in `content.test.js`, +1 sameStory scan test in `idiom-quiz.test.js` = 417; 階段 10j: +7 in `content.test.js`, +1 in `idiom-quiz.test.js` = 415; before it: 階段 10i (+1 in 審核後修正 `content.test.js`): +9 in `content.test.js`, +7 in `poetry-quiz.test.js` = 406; before it: 朗讀控制 365 + 階段 9f: +9 in `history-quiz.test.js`, +1 in `level.test.js` = 375; 階段 10h: +8 in `content.test.js`, +5 in `history-quiz.test.js`, +1 in `level.test.js` = 389; 階段 10h 審核後修正: +1 in `content.test.js` = 390).
 - **How it works:** `tests/helpers.js` reads `src/Storage.jsx` (plain JS, no JSX) and runs it in a
   `node:vm` sandbox with a stub `window` / `localStorage` / `URLSearchParams`, exactly as the browser
   loads it, then hands back `window.App.Storage`. `loadStorage({ initial, search })` pre-fills
@@ -2355,3 +2355,14 @@ Charles 審核 `d0a6ac1`（67 條逐條對過 meaning / origin / clue / 拼音�
   3. 殺雞取卵的出處已核對《成語典》（《伊索寓言》〈生金蛋的雞〉）。
   4. 「形」類用法說明裏的例子情境是編寫的，不是引文。
   5. 異口同聲／齊心協力那一組近義組只是用來避免兩者同題出現，意思並非完全相同。
+
+## 階段 10k — 核實後的 5 項小修正 (Dec 2026) — **已審核並已合併**（Charles 核對 `9ae668e`，另加註解修正 `dbcd462`，以 fast-forward 合併入 master，418 個測試在 master 通過）
+只改文字，不加新內容（`historyContent.jsx`、`idiomContent.jsx`、`tests/content.test.js`、本檔；沒有動 `idiomQuiz.jsx` 或任何出題邏輯）。
+1. **祖逖聞雞起舞（`zu-ti-wen-ji-qi-wu`）：** story 第一句「東晉時，祖逖和朋友睡在同一張被子裏。」→「祖逖年輕時，和朋友劉琨睡在同一張被子裏。」；後面「就把朋友劉琨踢醒」→「就把劉琨踢醒」。原因：《晉書》記聞雞起舞是祖逖、劉琨同任司州主簿時，屬西晉。`period`（東晉／十六國）、`sortYear`（313）、`sourceRef` 不變。
+2. **懸樑刺股（p5）：** 「相傳東漢孫敬讀書時」→「相傳漢代孫敬讀書時」（孫敬的朝代有不同說法，「漢代」較穩妥）；蘇秦半句不變。屬 10j 新增，不在舊 756 條的 SHA-256 鎖內。
+3. **夢筆生花（s2）：** origin 句末加「（見《開元天寶遺事》）」。 4. **胸有成竹（s2）：** origin 第一句句末加「（見蘇軾《文與可畫篔簹谷偃竹記》）」。
+5. **西門豹治鄴、張良圯橋進履：** 已對照《史記》原文（《滑稽列傳》褚少孫補述、《留侯世家》），`sourceNote` 去掉「原文待核」字眼，改為「情節已對照《史記》原文。」，其他不變；西門豹故事的「引漳水」保持原狀（《史記》原文寫「引河水」，但該句未對照到）。
+6. `historyContent.jsx` 階段 10h 的檔頭註解同步更新（西門豹、張良不再列為待核）；只改註解。
+- **測試：** `HISTORY_10H_PENDING` 由 6 條減為 4 條；「西門豹 sourceNote 含『原文待核』」改為檢查「情節已對照《史記》原文」；夢筆生花、胸有成竹原本「origin 不可含《》」的斷言改為檢查新出處（危如累卵、騎虎難下仍不可含《》）；新增 1 條鎖定測試（祖逖開頭、`period` / `sortYear` / `sourceRef` 不變、懸樑刺股「漢代」、西門豹和張良 `sourceNote`）。
+- **仍然「待核」：** 祖逖（擊楫一句未核到原文）、昆陽之戰、鄭成功收復台灣、鄧世昌與黃海海戰；**騎虎難下保持原狀**（只寫「相傳」，不寫書名）。
+- **已知限制：** 祖逖 `sortYear` 313 疑偏早，未核實，沒有改。
