@@ -138,23 +138,40 @@ t("程度：題目跟隨所屬篇章的 level（沒有自己的 level）", () =>
   WORDS.forEach((w) => assert(!("level" in w), w.id + " has its own level"));
   const count = (lv) => Q.poolForLevel(lv).items.length;
   assert.equal(count("s2"), 43);
-  assert.equal(count("s1"), 1);
   assert.equal(count("all"), 44);
-  for (const lv of ["s2", "s1"]) {
-    const v = Q.poolForLevel(lv);
-    assert.equal(v.empty, false);
-    v.items.forEach((w) => assert.equal(proseById[w.passageId].level, lv));
-  }
+  const v = Q.poolForLevel("s2");
+  assert.equal(v.empty, false);
+  v.items.forEach((w) => assert.equal(proseById[w.passageId].level, "s2"));
 });
 
-t("某程度沒有題（小五 / 小六）：沿用現有做法，改用全部 44 題並標示 empty", () => {
-  for (const lv of ["p5", "p6"]) {
+t("程度題數少於 5（含沒有題）就當作冇內容：中一 / 小五 / 小六 → 全部 44 題、empty true；中二 43 題、全部 44 題、empty false", () => {
+  assert.equal(Q.MIN_LEVEL_QUESTIONS, 5);
+  for (const lv of ["s1", "p5", "p6"]) {
     const v = Q.poolForLevel(lv);
     assert.equal(v.empty, true, lv);
     assert.equal(v.items.length, 44, lv);
+    assert.deepEqual(v.items.map((w) => w.id), WORDS.map((w) => w.id), lv);
   }
-  assert.equal(Q.poolForLevel("all").empty, false);
-  assert.equal(Q.poolForLevel(undefined).empty, false);
+  const s2 = Q.poolForLevel("s2");
+  assert.equal(s2.empty, false);
+  assert.equal(s2.items.length, 43);
+  for (const lv of ["all", undefined, null]) {
+    const v = Q.poolForLevel(lv);
+    assert.equal(v.empty, false, String(lv));
+    assert.equal(v.items.length, 44, String(lv));
+  }
+});
+
+t("門檻剛好：某程度 4 題 → 當作冇內容；5 題 → 照常只出該程度", () => {
+  const prose = [{ id: "pa", level: "p5" }, { id: "pb", level: "s2" }];
+  const mk = (n, passageId) => Array.from({ length: n }, (_, i) => ({ ...WORDS[0], id: "x" + passageId + i, passageId, word: "內" }));
+  const four = [...mk(4, "pa"), ...mk(6, "pb")];
+  assert.equal(Q.poolForLevel("p5", four, prose).empty, true);
+  assert.equal(Q.poolForLevel("p5", four, prose).items.length, 10);
+  const five = [...mk(5, "pa"), ...mk(6, "pb")];
+  const v = Q.poolForLevel("p5", five, prose);
+  assert.equal(v.empty, false);
+  assert.equal(v.items.length, 5);
 });
 
 t("一節 10 題、沒有重複的題（每個 id 最多一次）；全庫、中二各 500 節", () => {
@@ -182,8 +199,8 @@ t("各題都會被抽到（3000 節全庫，44 題都出現過），而且次序
   assert(Object.keys(first).length >= 40, "first question varies");
 });
 
-t("級別篩選正確：中二池只問中二篇章、中一池只問中一篇章", () => {
-  for (const lv of ["s2", "s1"]) {
+t("級別篩選正確：中二池只問中二篇章", () => {
+  for (const lv of ["s2"]) {
     const pool = Q.poolForLevel(lv).items;
     for (let r = 0; r < 200; r++) {
       Q.buildQuestions(pool).forEach((q) => assert.equal(proseById[q.passageId].level, lv));
@@ -191,8 +208,8 @@ t("級別篩選正確：中二池只問中二篇章、中一池只問中一篇�
   }
 });
 
-t("題庫不夠就有幾多出幾多：中一 1 題 → 1 題；空池 → 0 題；少於 10 題的池全部出", () => {
-  assert.equal(Q.buildQuestions(Q.poolForLevel("s1").items).length, 1);
+t("題庫不夠就有幾多出幾多：1 題的池 → 1 題；空池 → 0 題；少於 10 題的池全部出", () => {
+  assert.equal(Q.buildQuestions(Q.poolForLevel("all").items.slice(0, 1)).length, 1);
   assert.equal(Q.buildQuestions([]).length, 0);
   assert.equal(Q.buildQuestions(null).length, 0);
   const seven = Q.poolForLevel("all").items.slice(0, 7);
@@ -236,9 +253,50 @@ t("選項次序真的會變，答案位置大致平均（4 格各 15%–35%）",
 });
 
 t("題庫被改壞時（缺篇章的題）：不會出錯，只是沒有 level、不會入任何程度池", () => {
-  const items = [{ ...WORDS[0], passageId: "no-such-passage" }, WORDS[1]];
+  const items = [{ ...WORDS[0], passageId: "no-such-passage" }, ...WORDS.slice(1, 7)];
   const v = Q.poolForLevel("s2", items);
-  assert.deepEqual(v.items.map((w) => w.id), ["wyc-02"]);
+  assert.equal(v.empty, false);
+  assert(!v.items.some((w) => w.id === "wyc-01"));
+  assert.equal(v.items.length, 6);
+});
+
+// ---- 階段 11a 審核後修正 -----------------------------------------------------------------------------------------------
+t("同一節同一個 (passageId, word) 最多一題：全庫 600 節仍然 10 題、id 不重複", () => {
+  const pool = Q.poolForLevel("all").items;
+  for (let r = 0; r < 600; r++) {
+    const qs = Q.buildQuestions(pool);
+    assert.equal(qs.length, 10);
+    assert.equal(new Set(qs.map((q) => q.itemId)).size, 10);
+    const keys = qs.map((q) => q.passageId + "|" + q.word);
+    assert.equal(new Set(keys).size, 10, "same word twice: " + keys.join(" "));
+  }
+});
+
+t("同字的兩題不會同節出現，所以沒有一題的答案出現在同節另一題（同字）的選項裏（600 節，全庫與中二池）", () => {
+  const wordOf = (q) => q.passageId + "|" + q.word;
+  for (const lv of ["all", "s2"]) {
+    const pool = Q.poolForLevel(lv).items;
+    for (let r = 0; r < 600; r++) {
+      const qs = Q.buildQuestions(pool);
+      for (const a of qs) {
+        for (const b of qs) {
+          if (a === b || wordOf(a) !== wordOf(b)) continue;
+          assert(!b.options.includes(a.options[a.correctIndex]), `${a.itemId} answer shown in ${b.itemId}`);
+        }
+      }
+    }
+  }
+});
+
+t("去重後不夠 10 題就有幾多出幾多，不報錯；同字全部題目只出 1 題；每個字都有機會被抽中", () => {
+  const same = WORDS.filter((w) => w.word === "將");
+  assert.equal(same.length, 3);
+  assert.equal(Q.buildQuestions(same).length, 1);
+  const six = WORDS.filter((w) => ["將", "且", "賢", "為", "惡", "及"].includes(w.word));
+  assert.equal(Q.buildQuestions(six).length, 6); // 6 words, 13 questions → one per word
+  const seen = {};
+  for (let r = 0; r < 600; r++) Q.buildQuestions(same).forEach((q) => (seen[q.itemId] = (seen[q.itemId] || 0) + 1));
+  assert.equal(Object.keys(seen).length, 3, "every question of the word can be the one asked");
 });
 
 // ---- 畫面接線（讀原始碼；畫面本身用瀏覽器驗證）---------------------------------------------------------------------------

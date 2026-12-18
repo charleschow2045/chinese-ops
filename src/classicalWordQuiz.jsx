@@ -5,7 +5,9 @@
 // 這裏不改動任何文字，也不另外生成錯誤選項）。
 // 程度：題目本身沒有 level，一律跟隨所屬篇章（passageId）在 CLASSICAL_PROSE_ITEMS 內的 level（itemsWithLevel）。
 //   某程度沒有任何題時，沿用 QuizUtils.itemsForLevel 的做法：改用全部題目，並由畫面顯示一行提示。
-// 一節練習 = QUESTION_COUNT（10）題，題庫不夠就有幾多出幾多；同一節不會有重複的題（id 不重複）。
+// 程度題數太少（少於 MIN_LEVEL_QUESTIONS = 5）就當作該程度沒有內容：改用全部題目並標示 empty（階段 11a 審核後修正）。
+// 一節練習 = QUESTION_COUNT（10）題，題庫不夠就有幾多出幾多；同一節不會有重複的題（id 不重複），
+// 而且同一個 (passageId, word) 最多只出一題（階段 11a 審核後修正：同字的另一題選項會洩露答案）。
 // 選項次序：跟 FixedQuizFlow 一樣，每次出題把選項重新打亂，correctIndex 隨之重算（選項文字不變）。
 // 答錯 -> ClassicalProseModule 把 passageId 放進文言文選讀的錯題本（篇章層級，與 階段 9e 一樣）；答對從不移除錯題。
 window.App = window.App || {};
@@ -16,6 +18,7 @@ window.App = window.App || {};
   const PROSE_ITEMS = window.App.Content.CLASSICAL_PROSE_ITEMS;
 
   const QUESTION_COUNT = 10;
+  const MIN_LEVEL_QUESTIONS = 5; // a level with fewer questions than this counts as "no content" (a session of 1–4 questions is too thin)
   const TYPE_LABEL = { tongjia: "通假字", duoyi: "一字多義", huoyong: "詞類活用" };
 
   // every question with the `level` of its passage (a question whose passage is missing gets no level and so never matches a level)
@@ -25,9 +28,13 @@ window.App = window.App || {};
     return (items || WORD_ITEMS).map((w) => ({ ...w, level: byId[w.passageId] ? byId[w.passageId].level : undefined }));
   }
 
-  // { items, empty } for a level filter value ("all" or a level key); same contract as QuizUtils.itemsForLevel
+  // { items, empty } for a level filter value ("all" or a level key); same contract as QuizUtils.itemsForLevel, except that a level with
+  // fewer than MIN_LEVEL_QUESTIONS questions is also treated as empty (all questions, empty: true). "all" is never affected.
   function poolForLevel(level, items, prose) {
-    return itemsForLevel(itemsWithLevel(items, prose), level);
+    const all = itemsWithLevel(items, prose);
+    const view = itemsForLevel(all, level);
+    if (!view.empty && level && level !== "all" && view.items.length < MIN_LEVEL_QUESTIONS) return { items: all, empty: true };
+    return view;
   }
 
   // one question object, options shuffled; the option texts, prompt, sentence and explanation are the data's own
@@ -46,18 +53,27 @@ window.App = window.App || {};
     };
   }
 
-  // `pool`: the question items to draw from (see poolForLevel). Returns min(count, pool.length) questions, no question twice.
+  // `pool`: the question items to draw from (see poolForLevel). Returns up to `count` questions: no question (id) twice and no
+  // (passageId, word) twice — the first of each kept after the shuffle, so it stays random. Fewer remain → fewer are asked, never an error.
   function buildQuestions(pool, count) {
     const n = count == null ? QUESTION_COUNT : count;
-    const seen = new Set();
-    const unique = (pool || []).filter((w) => (seen.has(w.id) ? false : (seen.add(w.id), true)));
-    return shuffle(unique).slice(0, n).map(buildQuestion);
+    const ids = new Set();
+    const words = new Set();
+    const picked = shuffle(pool || []).filter((w) => {
+      const key = w.passageId + "|" + w.word;
+      if (ids.has(w.id) || words.has(key)) return false;
+      ids.add(w.id);
+      words.add(key);
+      return true;
+    });
+    return picked.slice(0, n).map(buildQuestion);
   }
 
   const canPractice = (pool) => !!pool && pool.length >= 1;
 
   window.App.ClassicalWordQuiz = {
     QUESTION_COUNT,
+    MIN_LEVEL_QUESTIONS,
     TYPE_LABEL,
     itemsWithLevel,
     poolForLevel,
