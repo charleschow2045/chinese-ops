@@ -1475,7 +1475,7 @@ Modelled on the sibling `english-ops` (`DailyMissions.jsx` / `BadgesScreen.jsx` 
 Pure-node tests for the logic in `src/Storage.jsx` (backup, daily missions, streak / 保護符, badges,
 notices, 測試模式) and for the content files `rhetoricContent.jsx` / `essayContent.jsx` (`content.test.js`). **Optional dev tooling — the app itself still needs no Node, no build step.**
 - **Run all:** `node tests/run-all.js` (from the repo root; Node 18+; no `npm install`; exit code 0 =
-  all passed). Run one file: `node tests/storage.test.js`. Expected today: 16 files, **445 tests** (階段 11a: +23 in new `classical-word-quiz.test.js`, +4 in its 審核後修正 = 445; before it: 15 files, 418 — 階段 10k: +1 lock test in `content.test.js` = 418; before it: 417 — 階段 10j 審核後修正: +1 lock test in `content.test.js`, +1 sameStory scan test in `idiom-quiz.test.js` = 417; 階段 10j: +7 in `content.test.js`, +1 in `idiom-quiz.test.js` = 415; before it: 階段 10i (+1 in 審核後修正 `content.test.js`): +9 in `content.test.js`, +7 in `poetry-quiz.test.js` = 406; before it: 朗讀控制 365 + 階段 9f: +9 in `history-quiz.test.js`, +1 in `level.test.js` = 375; 階段 10h: +8 in `content.test.js`, +5 in `history-quiz.test.js`, +1 in `level.test.js` = 389; 階段 10h 審核後修正: +1 in `content.test.js` = 390).
+  all passed). Run one file: `node tests/storage.test.js`. Expected today: 16 files, **449 tests** (階段 11b: +4 in `classical-word-quiz.test.js` = 449; before it 445 — 階段 11a: +23 in new `classical-word-quiz.test.js`, +4 in its 審核後修正 = 445; before it: 15 files, 418 — 階段 10k: +1 lock test in `content.test.js` = 418; before it: 417 — 階段 10j 審核後修正: +1 lock test in `content.test.js`, +1 sameStory scan test in `idiom-quiz.test.js` = 417; 階段 10j: +7 in `content.test.js`, +1 in `idiom-quiz.test.js` = 415; before it: 階段 10i (+1 in 審核後修正 `content.test.js`): +9 in `content.test.js`, +7 in `poetry-quiz.test.js` = 406; before it: 朗讀控制 365 + 階段 9f: +9 in `history-quiz.test.js`, +1 in `level.test.js` = 375; 階段 10h: +8 in `content.test.js`, +5 in `history-quiz.test.js`, +1 in `level.test.js` = 389; 階段 10h 審核後修正: +1 in `content.test.js` = 390).
 - **How it works:** `tests/helpers.js` reads `src/Storage.jsx` (plain JS, no JSX) and runs it in a
   `node:vm` sandbox with a stub `window` / `localStorage` / `URLSearchParams`, exactly as the browser
   loads it, then hands back `window.App.Storage`. `loadStorage({ initial, search })` pre-fills
@@ -2379,3 +2379,14 @@ Changes: `src/content/classicalWordContent.jsx` (new, `window.App.Content.CLASSI
 - **仲未做：** 《大同與小康》及其餘篇章的字詞題；古今異義、虛詞、讀音題（這批沒有）。
 - **已知但冇納入嘅項目（只記錄）：** 「怪」「干」兩個字因為標註有爭議，沒有出題；《鄒忌諷齊王納諫》、《為學一首示子姪》、《楊修之死》的部分標註，因為所涉句子不在庫內的節錄之中，沒有出題。
 - **已知限制：** 中一（只有 1 題）、小五、小六都沒有自己的題，顯示全部 44 題加提示；同一字的多題（例如 將 ×3）每節只會抽到其中一題。
+
+## 階段 11b — 文言字詞第二批 14 題 + 新題型「古今異義」(Dec 2026) — **已審核並已合併**（Charles 核對題庫 58 題與原稿逐字 0 差異，並自行跑全套 449 個測試全過；以 fast-forward 由 `claude/word-quiz-2` 合併入 master，`ef2af75` → `4a771a4`）
+Changes: `src/content/classicalWordContent.jsx` (wyc-45 … wyc-58 appended, header comment lists `gujin`), `src/classicalWordQuiz.jsx` (`TYPE_LABEL.gujin = "古今異義"` only), `src/ClassicalProseModule.jsx` (entry-card sentence only: 「通假字、一字多義、詞類活用和古今異義」), `tests/classical-word-quiz.test.js`, this file. 出題邏輯（同字去重 `passageId|word`、`MIN_LEVEL_QUESTIONS` 5、選項打亂、錯題）、儲存欄位、其他模組一字未動。
+- **第二批 14 題（題目、選項、答案、解釋逐字照 Charles 原稿）：** 大同與小康 12（通假字 4：與、知、刑、埶；古今異義 2：孤、獨；詞類活用 6：正、篤、和、賢、功、刑）+ 愛蓮說 2（詞類活用：蔓、枝）。
+- **新題型 `gujin`（古今異義）：** prompt 格式「下列句子中，「X」的古義是甚麼？」，畫面標籤「文言字詞 · 古今異義」，解釋寫明古義與今義不同。
+- **題庫共 58 題：** 通假字 16、一字多義 16、詞類活用 24、古今異義 2；涉及 12 篇；程度分佈 中二 55 / 中一 3（為學 1 + 愛蓮說 2）/ 小五 0 / 小六 0。「刑」有兩題（wyc-47 通假、wyc-56 活用），同字去重令同一節不會同時出現。
+- **測試：** `classical-word-quiz.test.js` 27 → 31（新增：gujin 格式、第二批 id / 篇章、gujin 可出題及標籤、「刑」不同節）；舊數字 44 → 58、43 → 55、10 篇 → 12 篇等已更新；「六個字各出一題」測試限定第一批 44 題（賢、為、惡在大同與小康屬另一篇章，會被當作另一個字）。全套 16 個檔案 / **449 個測試**。
+- **Playwright（測試模式，820 / 390）：** 中二、小五、小六、中一、全部各一節，卡片數字 55 / 58 與提示正確，古今異義題標籤、標示字、選項、解釋、完成畫面、統計、錯題都正常，0 console error，`chineseOps:v1` 全程 `null`。未在真 iPad 驗證。
+- **仍然未做：** 荀巨伯、管寧華歆、陋室銘（教育局文件冇字詞標註，所以冇題）· 桃花源記、賣油翁（在詩詞庫，不在文言文庫，要另外決定）· 虛詞題、讀音題。
+- **已知但冇納入：** 「志」（大同與小康「而有志焉」，教育局只寫「一說通「誌」」，本身不肯定，不出題）· 「怪」「干」兩個字因為標註有爭議（11a 已記）。
+- **已知限制：** 中一（為學 1 題 + 愛蓮說 2 題 = 3 題）仍然少於 5 題門檻，所以揀中一會顯示全部題目加提示；古今異義只有 2 題。
