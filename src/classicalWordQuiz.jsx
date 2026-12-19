@@ -19,7 +19,7 @@ window.App = window.App || {};
 
   const QUESTION_COUNT = 10;
   const MIN_LEVEL_QUESTIONS = 5; // a level with fewer questions than this counts as "no content" (a session of 1–4 questions is too thin)
-  const TYPE_LABEL = { tongjia: "通假字", duoyi: "一字多義", huoyong: "詞類活用" };
+  const TYPE_LABEL = { tongjia: "通假字", duoyi: "一字多義", huoyong: "詞類活用", gujin: "古今異義" };
 
   // every question with the `level` of its passage (a question whose passage is missing gets no level and so never matches a level)
   function itemsWithLevel(items, prose) {

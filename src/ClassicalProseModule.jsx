@@ -401,7 +401,7 @@ window.App = window.App || {};
         <PaperCard>
           <h2 style={{ ...A2_LABEL, marginBottom: 4 }}>文言字詞</h2>
           <p style={{ fontSize: 14, color: A2.sub, margin: "0 0 10px", lineHeight: 1.7 }}>
-            由「{wordLabel}」{wordCount} 題隨機出 {Math.min(ClassicalWordQuiz.QUESTION_COUNT, wordCount)} 題：通假字、一字多義和詞類活用。
+            由「{wordLabel}」{wordCount} 題隨機出 {Math.min(ClassicalWordQuiz.QUESTION_COUNT, wordCount)} 題：通假字、一字多義、詞類活用和古今異義。
           </p>
           <InkButton accent={ACCENT} className="w-full" disabled={wordCount < 1} onClick={onStartWord}>
             開始文言字詞 🔤

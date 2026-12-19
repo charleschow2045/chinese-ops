@@ -36,27 +36,27 @@ const PROSE = App.Content.CLASSICAL_PROSE_ITEMS;
 const Q = App.ClassicalWordQuiz;
 const proseById = Object.fromEntries(PROSE.map((p) => [p.id, p]));
 const wordById = Object.fromEntries(WORDS.map((w) => [w.id, w]));
-const TYPES = ["tongjia", "duoyi", "huoyong"];
+const TYPES = ["tongjia", "duoyi", "huoyong", "gujin"];
 
 // text a child can see
 const shown = (w) => [w.prompt, w.sentence, w.word, w.explanation, ...w.options].join("\n");
 
 // ---- 題庫完整性 --------------------------------------------------------------------------------------------------------
-t("題庫有 44 題，id 唯一（wyc-01 … wyc-44）", () => {
-  assert.equal(WORDS.length, 44);
-  assert.equal(new Set(WORDS.map((w) => w.id)).size, 44);
+t("題庫有 58 題（第一批 44 + 階段 11b 第二批 14），id 唯一（wyc-01 … wyc-58）", () => {
+  assert.equal(WORDS.length, 58);
+  assert.equal(new Set(WORDS.map((w) => w.id)).size, 58);
   WORDS.forEach((w, i) => assert.equal(w.id, "wyc-" + String(i + 1).padStart(2, "0")));
 });
 
-t("每題只有約定的欄位，type 只係 tongjia / duoyi / huoyong，三類題數 12 / 16 / 16", () => {
+t("每題只有約定的欄位，type 只係 tongjia / duoyi / huoyong / gujin，四類題數 16 / 16 / 24 / 2", () => {
   const keys = ["answerIndex", "explanation", "id", "options", "passageId", "prompt", "sentence", "type", "word"];
-  const count = { tongjia: 0, duoyi: 0, huoyong: 0 };
+  const count = { tongjia: 0, duoyi: 0, huoyong: 0, gujin: 0 };
   for (const w of WORDS) {
     assert.deepEqual(Object.keys(w).sort(), keys, w.id);
     assert(TYPES.includes(w.type), w.id + " type " + w.type);
     count[w.type]++;
   }
-  assert.deepEqual(count, { tongjia: 12, duoyi: 16, huoyong: 16 });
+  assert.deepEqual(count, { tongjia: 16, duoyi: 16, huoyong: 24, gujin: 2 });
 });
 
 t("options 長度 4 且互不相同，answerIndex 在 0–3，字串非空", () => {
@@ -86,14 +86,15 @@ t("選項不得有兩個同為正確（通假字題的選項不含被問的字�
   }
 });
 
-t("本批題目涉及的篇章：10 篇，每篇至少 1 題；程度分佈 中二 43 / 中一 1 / 小五 0 / 小六 0", () => {
+t("題目涉及的篇章：12 篇（11a 的 10 篇 + 大同與小康 + 愛蓮說），每篇至少 1 題；程度分佈 中二 55 / 中一 3 / 小五 0 / 小六 0", () => {
   const per = {};
   WORDS.forEach((w) => (per[w.passageId] = (per[w.passageId] || 0) + 1));
-  assert.equal(Object.keys(per).length, 10);
+  assert.equal(Object.keys(per).length, 12);
+  assert(per["da-tong-yu-xiao-kang"] === 12 && per["ai-lian-shuo"] === 2);
   Object.entries(per).forEach(([id, n]) => assert(n >= 1, id + " has " + n));
   const lv = { p5: 0, p6: 0, s1: 0, s2: 0 };
   WORDS.forEach((w) => lv[proseById[w.passageId].level]++);
-  assert.deepEqual(lv, { p5: 0, p6: 0, s1: 1, s2: 43 });
+  assert.deepEqual(lv, { p5: 0, p6: 0, s1: 3, s2: 55 });
 });
 
 // ---- 內容規範 ----------------------------------------------------------------------------------------------------------
@@ -133,32 +134,32 @@ t("畫面不寫「某題屬於某級」或「教育局」", () => {
 // ---- 出題邏輯 ----------------------------------------------------------------------------------------------------------
 t("程度：題目跟隨所屬篇章的 level（沒有自己的 level）", () => {
   const withLv = Q.itemsWithLevel();
-  assert.equal(withLv.length, 44);
+  assert.equal(withLv.length, 58);
   for (const w of withLv) assert.equal(w.level, proseById[w.passageId].level);
   WORDS.forEach((w) => assert(!("level" in w), w.id + " has its own level"));
   const count = (lv) => Q.poolForLevel(lv).items.length;
-  assert.equal(count("s2"), 43);
-  assert.equal(count("all"), 44);
+  assert.equal(count("s2"), 55);
+  assert.equal(count("all"), 58);
   const v = Q.poolForLevel("s2");
   assert.equal(v.empty, false);
   v.items.forEach((w) => assert.equal(proseById[w.passageId].level, "s2"));
 });
 
-t("程度題數少於 5（含沒有題）就當作冇內容：中一 / 小五 / 小六 → 全部 44 題、empty true；中二 43 題、全部 44 題、empty false", () => {
+t("程度題數少於 5（含沒有題）就當作冇內容：中一 / 小五 / 小六 → 全部 58 題、empty true；中二 55 題、全部 58 題、empty false", () => {
   assert.equal(Q.MIN_LEVEL_QUESTIONS, 5);
   for (const lv of ["s1", "p5", "p6"]) {
     const v = Q.poolForLevel(lv);
     assert.equal(v.empty, true, lv);
-    assert.equal(v.items.length, 44, lv);
+    assert.equal(v.items.length, 58, lv);
     assert.deepEqual(v.items.map((w) => w.id), WORDS.map((w) => w.id), lv);
   }
   const s2 = Q.poolForLevel("s2");
   assert.equal(s2.empty, false);
-  assert.equal(s2.items.length, 43);
+  assert.equal(s2.items.length, 55);
   for (const lv of ["all", undefined, null]) {
     const v = Q.poolForLevel(lv);
     assert.equal(v.empty, false, String(lv));
-    assert.equal(v.items.length, 44, String(lv));
+    assert.equal(v.items.length, 58, String(lv));
   }
 });
 
@@ -186,7 +187,7 @@ t("一節 10 題、沒有重複的題（每個 id 最多一次）；全庫、中
   assert.equal(Q.QUESTION_COUNT, 10);
 });
 
-t("各題都會被抽到（3000 節全庫，44 題都出現過），而且次序隨機", () => {
+t("各題都會被抽到（3000 節全庫，58 題都出現過），而且次序隨機", () => {
   const pool = Q.poolForLevel("all").items;
   const seen = new Set();
   const first = {};
@@ -195,7 +196,7 @@ t("各題都會被抽到（3000 節全庫，44 題都出現過），而且次序
     qs.forEach((q) => seen.add(q.itemId));
     first[qs[0].itemId] = (first[qs[0].itemId] || 0) + 1;
   }
-  assert.equal(seen.size, 44);
+  assert.equal(seen.size, 58);
   assert(Object.keys(first).length >= 40, "first question varies");
 });
 
@@ -292,7 +293,8 @@ t("去重後不夠 10 題就有幾多出幾多，不報錯；同字全部題目�
   const same = WORDS.filter((w) => w.word === "將");
   assert.equal(same.length, 3);
   assert.equal(Q.buildQuestions(same).length, 1);
-  const six = WORDS.filter((w) => ["將", "且", "賢", "為", "惡", "及"].includes(w.word));
+  // first batch only: 賢 / 為 / 惡 also appear in 大同與小康 (11b), which is another passage and so counts as another word
+  const six = WORDS.slice(0, 44).filter((w) => ["將", "且", "賢", "為", "惡", "及"].includes(w.word));
   assert.equal(Q.buildQuestions(six).length, 6); // 6 words, 13 questions → one per word
   const seen = {};
   for (let r = 0; r < 600; r++) Q.buildQuestions(same).forEach((q) => (seen[q.itemId] = (seen[q.itemId] || 0) + 1));
@@ -358,6 +360,59 @@ t("測試模式：只寫 chineseOps:test，從不寫 chineseOps:v1", () => {
   S.saveState(st);
   assert.deepEqual(Object.keys(store), ["chineseOps:test"]);
   assert(!("chineseOps:v1" in store));
+});
+
+
+// ---- 階段 11b：古今異義（gujin）及第二批 ------------------------------------------------------------------------------------
+t("階段 11b：gujin 題格式「下列句子中，「X」的古義是甚麼？」，只在大同與小康，解釋說明古義與今義不同", () => {
+  const g = WORDS.filter((w) => w.type === "gujin");
+  assert.deepEqual(g.map((w) => w.id), ["wyc-49", "wyc-50"]);
+  for (const w of g) {
+    assert.equal(w.prompt, "下列句子中，「" + w.word + "」的古義是甚麼？", w.id);
+    assert.equal(w.passageId, "da-tong-yu-xiao-kang");
+    assert(w.explanation.includes("古義") && w.explanation.includes("意思不同了"), w.id);
+  }
+  assert.equal(Q.TYPE_LABEL.gujin, "古今異義");
+  assert.equal(Q.TYPE_LABEL.tongjia, "通假字");
+});
+
+t("階段 11b：第一批 44 題一字不改（id 順序、passageId 不變），第二批 14 題屬大同與小康 12 + 愛蓮說 2", () => {
+  const second = WORDS.slice(44);
+  assert.deepEqual(second.map((w) => w.id), Array.from({ length: 14 }, (_, i) => "wyc-" + (45 + i)));
+  assert.equal(second.filter((w) => w.passageId === "da-tong-yu-xiao-kang").length, 12);
+  assert.equal(second.filter((w) => w.passageId === "ai-lian-shuo").length, 2);
+  assert.deepEqual(second.slice(12).map((w) => w.word), ["蔓", "枝"]);
+});
+
+t("階段 11b：gujin 題一樣可以出題，選項被打亂、答案位置正確，畫面標籤用「古今異義」", () => {
+  const pool = Q.poolForLevel("s2").items;
+  let seenG = 0;
+  for (let r = 0; r < 600; r++) {
+    for (const q of Q.buildQuestions(pool, 10)) {
+      const w = wordById[q.itemId];
+      if (w.type !== "gujin") continue;
+      seenG++;
+      assert.equal(q.kind, "gujin");
+      assert.equal(q.options.length, 4);
+      assert.equal(q.options[q.correctIndex], w.options[w.answerIndex], w.id);
+      assert.deepEqual([...q.options].sort(), [...w.options].sort(), w.id);
+    }
+  }
+  assert(seenG > 100, "gujin questions appear in sessions: " + seenG);
+  const mod = read("ClassicalProseModule.jsx");
+  assert(mod.includes("古今異義") && mod.includes("TYPE_LABEL[q.kind]") || mod.includes("TYPE_LABEL["), "label comes from TYPE_LABEL");
+});
+
+t("階段 11b：「刑」有兩題（wyc-47 通假、wyc-56 活用），同一節不會同時出現；兩題各自都會被抽到", () => {
+  const pool = Q.poolForLevel("all").items;
+  const seen = new Set();
+  for (let r = 0; r < 3000; r++) {
+    const ids = Q.buildQuestions(pool, 10).map((q) => q.itemId);
+    assert(!(ids.includes("wyc-47") && ids.includes("wyc-56")), "both 刑 questions in one session");
+    ids.filter((i) => i === "wyc-47" || i === "wyc-56").forEach((i) => seen.add(i));
+  }
+  assert.equal(seen.size, 2);
+  // 蔓 / 枝 (愛蓮說) are different words, so both may share a session
 });
 
 t.done();

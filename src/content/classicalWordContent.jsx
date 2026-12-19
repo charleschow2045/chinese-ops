@@ -1,9 +1,9 @@
-// 階段 11a — 文言文選讀「文言字詞」練習題庫（第一批 44 題）。
+// 階段 11a — 文言文選讀「文言字詞」練習題庫（第一批 44 題 + 階段 11b 第二批 14 題）。
 // 題目、選項、答案、解釋由 Charles 撰寫並逐題核對，程式不會改動、也不會另外生成錯誤選項；選項全部由本檔決定。
 // 欄位：
 //   id         唯一編號（wyc-01 …）
 //   passageId  對應 classicalProseContent.jsx 的篇章 id；題目的程度（level）跟隨該篇章，題目本身沒有 level
-//   type       tongjia 通假字 | duoyi 一字多義 | huoyong 詞類活用
+//   type       tongjia 通假字 | duoyi 一字多義 | huoyong 詞類活用 | gujin 古今異義
 //   word       要練習的字詞，必須出現在 sentence 內
 //   sentence   原句，必須是該篇章 lines 合併後的子字串
 //   prompt     題目
@@ -59,6 +59,20 @@ window.App.Content = window.App.Content || {};
     { id: "wyc-42", passageId: "yue-fei-zhi-shao-nian-shi-dai", type: "huoyong", word: "義", sentence: "父知而義之", prompt: "下列句子中，「義」是活用的詞，意思是甚麼？", options: ["道義", "義務", "認為做得正確", "結為兄弟"], answerIndex: 2, explanation: "「義」本來是名詞，這裏用作動詞，意思是認為（他的做法）是正確的。" },
     { id: "wyc-43", passageId: "yue-fei-zhi-shao-nian-shi-dai", type: "huoyong", word: "死", sentence: "其殉國死義乎", prompt: "下列句子中，「死」是活用的詞，意思是甚麼？", options: ["死亡", "殺死", "拚死", "為……而死"], answerIndex: 3, explanation: "「死義」的「死」是為動用法，意思是為正義而死。" },
     { id: "wyc-44", passageId: "zou-ji-feng-qi-wang-na-jian", type: "huoyong", word: "私", sentence: "臣之妻私臣", prompt: "下列句子中，「私」是活用的詞，意思是甚麼？", options: ["偏愛、偏袒", "私人", "私下", "自私"], answerIndex: 0, explanation: "「私」本來是形容詞或名詞，這裏用作動詞，意思是偏愛、偏袒。" },
+    { id: "wyc-45", passageId: "da-tong-yu-xiao-kang", type: "tongjia", word: "與", sentence: "選賢與能", prompt: "下列句子中，「與」通哪一個字？", options: ["予","舉","預","譽"], answerIndex: 1, explanation: "「與」通「舉」，意思是推舉；「選賢與能」即選舉有德行和有才能的人。" },
+    { id: "wyc-46", passageId: "da-tong-yu-xiao-kang", type: "tongjia", word: "知", sentence: "以賢勇知", prompt: "下列句子中，「知」通哪一個字？", options: ["製","置","智","治"], answerIndex: 2, explanation: "「知」通「智」，指智謀；「以賢勇知」是推重勇敢和智謀。" },
+    { id: "wyc-47", passageId: "da-tong-yu-xiao-kang", type: "tongjia", word: "刑", sentence: "刑仁講讓", prompt: "下列句子中，「刑」通哪一個字？", options: ["形","行","興","型"], answerIndex: 3, explanation: "「刑」通「型」，意思是典範、榜樣；「刑仁講讓」是以仁愛和謙讓為典範。" },
+    { id: "wyc-48", passageId: "da-tong-yu-xiao-kang", type: "tongjia", word: "埶", sentence: "在埶者去", prompt: "下列句子中，「埶」通哪一個字？", options: ["勢","藝","熱","設"], answerIndex: 0, explanation: "「埶」通「勢」，指權勢、高位；「在埶者」即掌握權勢的人。" },
+    { id: "wyc-49", passageId: "da-tong-yu-xiao-kang", type: "gujin", word: "孤", sentence: "矜、寡、孤、獨、廢、疾者皆有所養", prompt: "下列句子中，「孤」的古義是甚麼？", options: ["孤單、單獨","年幼而沒有父親","年幼而沒有母親","沒有兄弟姊妹"], answerIndex: 1, explanation: "「孤」的古義是年幼而沒有父親；今天一般解作孤單、孤獨，意思不同了。" },
+    { id: "wyc-50", passageId: "da-tong-yu-xiao-kang", type: "gujin", word: "獨", sentence: "矜、寡、孤、獨、廢、疾者皆有所養", prompt: "下列句子中，「獨」的古義是甚麼？", options: ["獨自、單獨","只有、僅僅","年老而沒有子女","獨特、與眾不同"], answerIndex: 2, explanation: "「獨」的古義是年老而沒有子女；今天一般解作單獨、獨自，意思不同了。" },
+    { id: "wyc-51", passageId: "da-tong-yu-xiao-kang", type: "huoyong", word: "正", sentence: "以正君臣", prompt: "下列句子中，「正」是活用的詞，意思是甚麼？", options: ["正直","改正","正面","使之符合名實"], answerIndex: 3, explanation: "「正」這裏用作動詞，意思是使之符合名實；「以正君臣」是使君臣的名分相稱。" },
+    { id: "wyc-52", passageId: "da-tong-yu-xiao-kang", type: "huoyong", word: "篤", sentence: "以篤父子", prompt: "下列句子中，「篤」是活用的詞，意思是甚麼？", options: ["使之親厚","篤實","專心","病重"], answerIndex: 0, explanation: "「篤」這裏用作動詞，意思是使之親厚；「以篤父子」是使父子關係親厚。" },
+    { id: "wyc-53", passageId: "da-tong-yu-xiao-kang", type: "huoyong", word: "和", sentence: "以和夫婦", prompt: "下列句子中，「和」是活用的詞，意思是甚麼？", options: ["和平","使之和諧","與、跟","溫和"], answerIndex: 1, explanation: "「和」這裏用作動詞，意思是使之和諧；「以和夫婦」是使夫婦和諧。" },
+    { id: "wyc-54", passageId: "da-tong-yu-xiao-kang", type: "huoyong", word: "賢", sentence: "以賢勇知", prompt: "下列句子中，「賢」是活用的詞，意思是甚麼？", options: ["賢良","賢人","推重","勝過"], answerIndex: 2, explanation: "「賢」這裏用作動詞，意思是推重；「以賢勇知」是推重勇敢和智謀。" },
+    { id: "wyc-55", passageId: "da-tong-yu-xiao-kang", type: "huoyong", word: "功", sentence: "以功為己", prompt: "下列句子中，「功」是活用的詞，意思是甚麼？", options: ["功勞","功效","功夫","立功"], answerIndex: 3, explanation: "「功」這裏用作動詞，意思是立功。" },
+    { id: "wyc-56", passageId: "da-tong-yu-xiao-kang", type: "huoyong", word: "刑", sentence: "刑仁講讓", prompt: "下列句子中，「刑」是活用的詞，意思是甚麼？", options: ["以……為典範","刑罰","懲罰","刑事"], answerIndex: 0, explanation: "「刑」（通「型」）這裏用作動詞，意思是以……為典範；「刑仁」即以仁愛為榜樣。" },
+    { id: "wyc-57", passageId: "ai-lian-shuo", type: "huoyong", word: "蔓", sentence: "中通外直，不蔓不枝", prompt: "下列句子中，「蔓」是活用的詞，意思是甚麼？", options: ["藤蔓","生出藤蔓","彎曲","低垂"], answerIndex: 1, explanation: "「蔓」這裏用作動詞，意思是蔓生，即生出藤蔓；「不蔓」是不生藤蔓。" },
+    { id: "wyc-58", passageId: "ai-lian-shuo", type: "huoyong", word: "枝", sentence: "中通外直，不蔓不枝", prompt: "下列句子中，「枝」是活用的詞，意思是甚麼？", options: ["樹枝","支撐","生長分枝","枯萎"], answerIndex: 2, explanation: "「枝」這裏用作動詞，意思是生長分枝；「不枝」是不生旁枝。" },
   ];
 
   window.App.Content.CLASSICAL_WORD_ITEMS = CLASSICAL_WORD_ITEMS;
