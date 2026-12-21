@@ -1,4 +1,4 @@
-// 階段 11a — 文言文選讀「文言字詞」練習題庫（第一批 44 題 + 階段 11b 第二批 14 題）。
+// 階段 11a — 文言文選讀「文言字詞」練習題庫（第一批 44 題 + 階段 11b 第二批 14 題 + 階段 11c 21 題，共 79 題；11c 的 passageId 指向 classicalWordPassages.jsx 的兩篇全文）。
 // 題目、選項、答案、解釋由 Charles 撰寫並逐題核對，程式不會改動、也不會另外生成錯誤選項；選項全部由本檔決定。
 // 欄位：
 //   id         唯一編號（wyc-01 …）
@@ -73,6 +73,27 @@ window.App.Content = window.App.Content || {};
     { id: "wyc-56", passageId: "da-tong-yu-xiao-kang", type: "huoyong", word: "刑", sentence: "刑仁講讓", prompt: "下列句子中，「刑」是活用的詞，意思是甚麼？", options: ["以……為典範","刑罰","懲罰","刑事"], answerIndex: 0, explanation: "「刑」（通「型」）這裏用作動詞，意思是以……為典範；「刑仁」即以仁愛為榜樣。" },
     { id: "wyc-57", passageId: "ai-lian-shuo", type: "huoyong", word: "蔓", sentence: "中通外直，不蔓不枝", prompt: "下列句子中，「蔓」是活用的詞，意思是甚麼？", options: ["藤蔓","生出藤蔓","彎曲","低垂"], answerIndex: 1, explanation: "「蔓」這裏用作動詞，意思是蔓生，即生出藤蔓；「不蔓」是不生藤蔓。" },
     { id: "wyc-58", passageId: "ai-lian-shuo", type: "huoyong", word: "枝", sentence: "中通外直，不蔓不枝", prompt: "下列句子中，「枝」是活用的詞，意思是甚麼？", options: ["樹枝","支撐","生長分枝","枯萎"], answerIndex: 2, explanation: "「枝」這裏用作動詞，意思是生長分枝；「不枝」是不生旁枝。" },
+    { id: "wyc-59", passageId: "wyc-tao-hua-yuan-ji", type: "duoyi", word: "尋", sentence: "尋向所誌", prompt: "下列句子中，「尋」的意思是甚麼？", options: ["不久", "詢問", "追隨", "尋找"], answerIndex: 3, explanation: "「尋向所誌」的「尋」是尋找，即去找以前做的記號。「尋病終」的「尋」則是不久。" },
+    { id: "wyc-60", passageId: "wyc-tao-hua-yuan-ji", type: "duoyi", word: "尋", sentence: "未果，尋病終", prompt: "下列句子中，「尋」的意思是甚麼？", options: ["不久", "尋找", "平常", "追求"], answerIndex: 0, explanation: "「尋病終」的「尋」是不久，即不久之後就病死了。「尋向所誌」的「尋」則是尋找。" },
+    { id: "wyc-61", passageId: "wyc-tao-hua-yuan-ji", type: "duoyi", word: "向", sentence: "便扶向路", prompt: "下列句子中，「向」的意思是甚麼？", options: ["方向", "舊有的", "朝着", "嚮往"], answerIndex: 1, explanation: "「向路」的「向」是舊有的，即以前走過的路。「尋向所誌」的「向」是之前。" },
+    { id: "wyc-62", passageId: "wyc-tao-hua-yuan-ji", type: "duoyi", word: "向", sentence: "尋向所誌", prompt: "下列句子中，「向」的意思是甚麼？", options: ["方向", "朝着", "之前", "嚮往"], answerIndex: 2, explanation: "「尋向所誌」的「向」是之前，指從前、先前。「便扶向路」的「向」是舊有的。" },
+    { id: "wyc-63", passageId: "wyc-tao-hua-yuan-ji", type: "duoyi", word: "得", sentence: "林盡水源，便得一山", prompt: "下列句子中，「得」的意思是甚麼？", options: ["尋獲", "能夠", "適合", "見到"], answerIndex: 3, explanation: "「便得一山」的「得」是見到。「得其船」的「得」則是尋獲。" },
+    { id: "wyc-64", passageId: "wyc-tao-hua-yuan-ji", type: "duoyi", word: "得", sentence: "既出，得其船", prompt: "下列句子中，「得」的意思是甚麼？", options: ["尋獲", "見到", "能夠", "適合"], answerIndex: 0, explanation: "「得其船」的「得」是尋獲，即找回自己的船。「便得一山」的「得」則是見到。" },
+    { id: "wyc-65", passageId: "wyc-tao-hua-yuan-ji", type: "tongjia", word: "舍", sentence: "便舍船，從口入", prompt: "下列句子中，「舍」通哪一個字？", options: ["設", "捨", "社", "赦"], answerIndex: 1, explanation: "「舍」通「捨」，意思是捨棄；「便舍船」是於是丟下船。" },
+    { id: "wyc-66", passageId: "wyc-tao-hua-yuan-ji", type: "tongjia", word: "具", sentence: "具答之", prompt: "下列句子中，「具」通哪一個字？", options: ["懼", "據", "俱", "巨"], answerIndex: 2, explanation: "「具」通「俱」，意思是全部；「具答之」是把一切都回答了他。" },
+    { id: "wyc-67", passageId: "wyc-tao-hua-yuan-ji", type: "tongjia", word: "具", sentence: "此人一一為具言所聞", prompt: "下列句子中，「具」通哪一個字？", options: ["懼", "據", "巨", "俱"], answerIndex: 3, explanation: "「具」通「俱」，意思是全部；「具言所聞」是把所聽聞的事全部說出來。" },
+    { id: "wyc-68", passageId: "wyc-tao-hua-yuan-ji", type: "tongjia", word: "要", sentence: "便要還家", prompt: "下列句子中，「要」通哪一個字？", options: ["邀", "腰", "妖", "遙"], answerIndex: 0, explanation: "「要」通「邀」，意思是邀請；「便要還家」是於是邀請他到自己家裏去。" },
+    { id: "wyc-69", passageId: "wyc-tao-hua-yuan-ji", type: "gujin", word: "豁然開朗", sentence: "復行數十步，豁然開朗", prompt: "下列句子中，「豁然開朗」的古義是甚麼？", options: ["突然明白了道理", "地勢寬敞開闊", "天氣突然放晴", "光線突然明亮"], answerIndex: 1, explanation: "「豁然開朗」的古義是地勢寬敞開闊；今天多用來形容心情或思路忽然開通，意思不同了。" },
+    { id: "wyc-70", passageId: "wyc-tao-hua-yuan-ji", type: "gujin", word: "交通", sentence: "阡陌交通", prompt: "下列句子中，「交通」的古義是甚麼？", options: ["道路上車輛往來", "傳遞消息", "交錯相通、四通八達", "互相交換"], answerIndex: 2, explanation: "「交通」的古義是交錯相通、四通八達；今天一般指車輛、船隻等的運輸往來，意思不同了。" },
+    { id: "wyc-71", passageId: "wyc-tao-hua-yuan-ji", type: "gujin", word: "妻子", sentence: "率妻子邑人來此絕境", prompt: "下列句子中，「妻子」的古義是甚麼？", options: ["丈夫的配偶", "妻子的親人", "兒子和女兒的母親", "妻子和子女"], answerIndex: 3, explanation: "「妻子」的古義是兩個詞：妻指妻子，子指子女；今天只指丈夫的配偶，意思不同了。" },
+    { id: "wyc-72", passageId: "wyc-tao-hua-yuan-ji", type: "gujin", word: "絕境", sentence: "率妻子邑人來此絕境", prompt: "下列句子中，「絕境」的古義是甚麼？", options: ["與世人隔絕的地方", "沒有出路的困境", "危險的地方", "偏僻的荒地"], answerIndex: 0, explanation: "「絕境」的古義是與世人隔絕的地方；今天多指沒有出路的困境，意思不同了。" },
+    { id: "wyc-73", passageId: "wyc-tao-hua-yuan-ji", type: "gujin", word: "無論", sentence: "乃不知有漢，無論魏、晉", prompt: "下列句子中，「無論」的古義是甚麼？", options: ["不管怎樣", "更不必說", "不要談論", "沒有意見"], answerIndex: 1, explanation: "「無論」的古義是更不必說；今天多作連詞，表示不管怎樣，意思不同了。" },
+    { id: "wyc-74", passageId: "wyc-tao-hua-yuan-ji", type: "huoyong", word: "異", sentence: "漁人甚異之", prompt: "下列句子中，「異」是活用的詞，意思是甚麼？", options: ["不同", "差異", "感到奇異", "特別的人"], answerIndex: 2, explanation: "「異」本來指不同，這裏用作動詞，意思是感到奇異；「甚異之」是對這件事感到非常奇怪。" },
+    { id: "wyc-75", passageId: "wyc-tao-hua-yuan-ji", type: "huoyong", word: "窮", sentence: "欲窮其林", prompt: "下列句子中，「窮」是活用的詞，意思是甚麼？", options: ["貧窮", "窘迫", "研究", "窮盡"], answerIndex: 3, explanation: "「窮」這裏用作動詞，意思是窮盡，即走到盡頭；「欲窮其林」是想走到桃花林的盡頭。" },
+    { id: "wyc-76", passageId: "wyc-tao-hua-yuan-ji", type: "huoyong", word: "盡", sentence: "林盡水源", prompt: "下列句子中，「盡」是活用的詞，意思是甚麼？", options: ["盡於，到了盡頭", "全部", "竭盡全力", "消失不見"], answerIndex: 0, explanation: "「盡」這裏用作動詞，意思是盡於，即到了……的盡頭；「林盡水源」是桃花林到溪水的源頭就沒有了。" },
+    { id: "wyc-77", passageId: "wyc-tao-hua-yuan-ji", type: "huoyong", word: "語", sentence: "此中人語云", prompt: "下列句子中，「語」是活用的詞，意思是甚麼？", options: ["語言", "告訴", "談論", "爭辯"], answerIndex: 1, explanation: "「語」這裏用作動詞，意思是告訴，讀作「預」；「此中人語云」是那裏的人告訴他說。" },
+    { id: "wyc-78", passageId: "wyc-mai-you-weng", type: "huoyong", word: "輕", sentence: "爾安敢輕吾射", prompt: "下列句子中，「輕」是活用的詞，意思是甚麼？", options: ["輕巧", "減輕", "輕視", "輕易"], answerIndex: 2, explanation: "「輕」本來指分量小，這裏用作動詞，意思是輕視；「安敢輕吾射」是怎麼敢輕視我的箭術。" },
+    { id: "wyc-79", passageId: "wyc-mai-you-weng", type: "huoyong", word: "射", sentence: "爾安敢輕吾射", prompt: "下列句子中，「射」是活用的詞，意思是甚麼？", options: ["發射", "射手", "射中", "射箭的本領"], answerIndex: 3, explanation: "「射」本來是動詞，這裏用作名詞，意思是射箭的本領。" },
   ];
 
   window.App.Content.CLASSICAL_WORD_ITEMS = CLASSICAL_WORD_ITEMS;

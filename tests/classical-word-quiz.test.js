@@ -22,7 +22,7 @@ function load(seed, patch) {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
   };
-  for (const f of ["quizUtils.jsx", "content/classicalProseContent.jsx", "content/classicalWordContent.jsx"]) {
+  for (const f of ["quizUtils.jsx", "content/classicalProseContent.jsx", "content/classicalWordPassages.jsx", "content/classicalWordContent.jsx"]) {
     vm.runInContext(read(f), ctx);
   }
   if (patch) patch(ctx.window.App);
@@ -34,7 +34,9 @@ const App = load(20261217);
 const WORDS = App.Content.CLASSICAL_WORD_ITEMS;
 const PROSE = App.Content.CLASSICAL_PROSE_ITEMS;
 const Q = App.ClassicalWordQuiz;
-const proseById = Object.fromEntries(PROSE.map((p) => [p.id, p]));
+const EXTRA = App.Content.CLASSICAL_WORD_EXTRA_PASSAGES;
+// 階段 11c: passages for 文言字詞 = 文言文選讀 passages + the two 文言字詞-only passages
+const proseById = Object.fromEntries(PROSE.concat(EXTRA).map((p) => [p.id, p]));
 const wordById = Object.fromEntries(WORDS.map((w) => [w.id, w]));
 const TYPES = ["tongjia", "duoyi", "huoyong", "gujin"];
 
@@ -42,13 +44,13 @@ const TYPES = ["tongjia", "duoyi", "huoyong", "gujin"];
 const shown = (w) => [w.prompt, w.sentence, w.word, w.explanation, ...w.options].join("\n");
 
 // ---- 題庫完整性 --------------------------------------------------------------------------------------------------------
-t("題庫有 58 題（第一批 44 + 階段 11b 第二批 14），id 唯一（wyc-01 … wyc-58）", () => {
-  assert.equal(WORDS.length, 58);
-  assert.equal(new Set(WORDS.map((w) => w.id)).size, 58);
+t("題庫有 79 題（第一批 44 + 階段 11b 14 + 階段 11c 21），id 唯一（wyc-01 … wyc-79）", () => {
+  assert.equal(WORDS.length, 79);
+  assert.equal(new Set(WORDS.map((w) => w.id)).size, 79);
   WORDS.forEach((w, i) => assert.equal(w.id, "wyc-" + String(i + 1).padStart(2, "0")));
 });
 
-t("每題只有約定的欄位，type 只係 tongjia / duoyi / huoyong / gujin，四類題數 16 / 16 / 24 / 2", () => {
+t("每題只有約定的欄位，type 只係 tongjia / duoyi / huoyong / gujin，四類題數 20 / 22 / 30 / 7", () => {
   const keys = ["answerIndex", "explanation", "id", "options", "passageId", "prompt", "sentence", "type", "word"];
   const count = { tongjia: 0, duoyi: 0, huoyong: 0, gujin: 0 };
   for (const w of WORDS) {
@@ -56,7 +58,7 @@ t("每題只有約定的欄位，type 只係 tongjia / duoyi / huoyong / gujin�
     assert(TYPES.includes(w.type), w.id + " type " + w.type);
     count[w.type]++;
   }
-  assert.deepEqual(count, { tongjia: 16, duoyi: 16, huoyong: 24, gujin: 2 });
+  assert.deepEqual(count, { tongjia: 20, duoyi: 22, huoyong: 30, gujin: 7 });
 });
 
 t("options 長度 4 且互不相同，answerIndex 在 0–3，字串非空", () => {
@@ -86,15 +88,16 @@ t("選項不得有兩個同為正確（通假字題的選項不含被問的字�
   }
 });
 
-t("題目涉及的篇章：12 篇（11a 的 10 篇 + 大同與小康 + 愛蓮說），每篇至少 1 題；程度分佈 中二 55 / 中一 3 / 小五 0 / 小六 0", () => {
+t("題目涉及的篇章：14 篇（11a 的 10 篇 + 大同與小康 + 愛蓮說 + 桃花源記 + 賣油翁），每篇至少 1 題；程度分佈 中二 55 / 中一 24 / 小五 0 / 小六 0", () => {
   const per = {};
   WORDS.forEach((w) => (per[w.passageId] = (per[w.passageId] || 0) + 1));
-  assert.equal(Object.keys(per).length, 12);
+  assert.equal(Object.keys(per).length, 14);
   assert(per["da-tong-yu-xiao-kang"] === 12 && per["ai-lian-shuo"] === 2);
+  assert(per["wyc-tao-hua-yuan-ji"] === 19 && per["wyc-mai-you-weng"] === 2);
   Object.entries(per).forEach(([id, n]) => assert(n >= 1, id + " has " + n));
   const lv = { p5: 0, p6: 0, s1: 0, s2: 0 };
   WORDS.forEach((w) => lv[proseById[w.passageId].level]++);
-  assert.deepEqual(lv, { p5: 0, p6: 0, s1: 3, s2: 55 });
+  assert.deepEqual(lv, { p5: 0, p6: 0, s1: 24, s2: 55 });
 });
 
 // ---- 內容規範 ----------------------------------------------------------------------------------------------------------
@@ -134,32 +137,37 @@ t("畫面不寫「某題屬於某級」或「教育局」", () => {
 // ---- 出題邏輯 ----------------------------------------------------------------------------------------------------------
 t("程度：題目跟隨所屬篇章的 level（沒有自己的 level）", () => {
   const withLv = Q.itemsWithLevel();
-  assert.equal(withLv.length, 58);
+  assert.equal(withLv.length, 79);
   for (const w of withLv) assert.equal(w.level, proseById[w.passageId].level);
   WORDS.forEach((w) => assert(!("level" in w), w.id + " has its own level"));
   const count = (lv) => Q.poolForLevel(lv).items.length;
   assert.equal(count("s2"), 55);
-  assert.equal(count("all"), 58);
+  assert.equal(count("all"), 79);
+  assert.equal(count("s1"), 24);
   const v = Q.poolForLevel("s2");
   assert.equal(v.empty, false);
   v.items.forEach((w) => assert.equal(proseById[w.passageId].level, "s2"));
 });
 
-t("程度題數少於 5（含沒有題）就當作冇內容：中一 / 小五 / 小六 → 全部 58 題、empty true；中二 55 題、全部 58 題、empty false", () => {
+t("程度題數少於 5（含沒有題）就當作冇內容：小五 / 小六 → 全部 79 題、empty true；中一 24 題、中二 55 題、全部 79 題、empty false", () => {
   assert.equal(Q.MIN_LEVEL_QUESTIONS, 5);
-  for (const lv of ["s1", "p5", "p6"]) {
+  for (const lv of ["p5", "p6"]) {
     const v = Q.poolForLevel(lv);
     assert.equal(v.empty, true, lv);
-    assert.equal(v.items.length, 58, lv);
+    assert.equal(v.items.length, 79, lv);
     assert.deepEqual(v.items.map((w) => w.id), WORDS.map((w) => w.id), lv);
   }
+  const s1 = Q.poolForLevel("s1");
+  assert.equal(s1.empty, false); // 階段 11c: 中一 now has 24 questions (>= 5)
+  assert.equal(s1.items.length, 24);
+  s1.items.forEach((w) => assert.equal(proseById[w.passageId].level, "s1"));
   const s2 = Q.poolForLevel("s2");
   assert.equal(s2.empty, false);
   assert.equal(s2.items.length, 55);
   for (const lv of ["all", undefined, null]) {
     const v = Q.poolForLevel(lv);
     assert.equal(v.empty, false, String(lv));
-    assert.equal(v.items.length, 58, String(lv));
+    assert.equal(v.items.length, 79, String(lv));
   }
 });
 
@@ -187,7 +195,7 @@ t("一節 10 題、沒有重複的題（每個 id 最多一次）；全庫、中
   assert.equal(Q.QUESTION_COUNT, 10);
 });
 
-t("各題都會被抽到（3000 節全庫，58 題都出現過），而且次序隨機", () => {
+t("各題都會被抽到（3000 節全庫，79 題都出現過），而且次序隨機", () => {
   const pool = Q.poolForLevel("all").items;
   const seen = new Set();
   const first = {};
@@ -196,12 +204,12 @@ t("各題都會被抽到（3000 節全庫，58 題都出現過），而且次序
     qs.forEach((q) => seen.add(q.itemId));
     first[qs[0].itemId] = (first[qs[0].itemId] || 0) + 1;
   }
-  assert.equal(seen.size, 58);
+  assert.equal(seen.size, 79);
   assert(Object.keys(first).length >= 40, "first question varies");
 });
 
-t("級別篩選正確：中二池只問中二篇章", () => {
-  for (const lv of ["s2"]) {
+t("級別篩選正確：中二池只問中二篇章，中一池只問中一篇章", () => {
+  for (const lv of ["s2", "s1"]) {
     const pool = Q.poolForLevel(lv).items;
     for (let r = 0; r < 200; r++) {
       Q.buildQuestions(pool).forEach((q) => assert.equal(proseById[q.passageId].level, lv));
@@ -305,7 +313,7 @@ t("去重後不夠 10 題就有幾多出幾多，不報錯；同字全部題目�
 t("模組接線：入口、一節只記錄一次練習、答錯才記錄錯題（篇章層級）、答對不移除", () => {
   const src = read("ClassicalProseModule.jsx");
   const sess = src.slice(src.indexOf("function WordPracticeSession"), src.indexOf("function ListViewA2"));
-  assert(/else onAnswerItem\(q\.passageId, false\)/.test(sess));
+  assert(/else if \(ClassicalWordQuiz\.isProsePassage\(q\.passageId\)\) onAnswerItem\(q\.passageId, false\)/.test(sess)); // 階段 11c: was `else onAnswerItem(...)`, now guarded
   assert(!/onAnswerItem\(q\.passageId, true\)/.test(sess));
   assert.equal((sess.match(/onFinish\(/g) || []).length, 1);
   assert(/function finishWord\(correctCount, total\) \{\s*onRecordPractice\(correctCount, total\);\s*setView\("list"\);/.test(src));
@@ -319,6 +327,7 @@ t("index.html 載入順序：題庫 → 出題邏輯 → 模組", () => {
   const h = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   const at = (f) => h.indexOf(f);
   assert(at("classicalProseContent.jsx") < at("classicalWordContent.jsx"));
+  assert(at("classicalWordPassages.jsx") > 0 && at("classicalWordPassages.jsx") < at("classicalWordContent.jsx"));
   assert(at("classicalWordContent.jsx") < at("classicalWordQuiz.jsx"));
   assert(at("classicalWordQuiz.jsx") < at("ClassicalProseModule.jsx"));
   assert(at("quizUtils.jsx") < at("classicalWordQuiz.jsx"));
@@ -326,7 +335,7 @@ t("index.html 載入順序：題庫 → 出題邏輯 → 模組", () => {
 
 // ---- 向後相容 / storage ------------------------------------------------------------------------------------------------
 t("沒有新增任何儲存欄位：新檔案不碰 localStorage，Storage.jsx 沒有提到文言字詞", () => {
-  for (const f of ["content/classicalWordContent.jsx", "classicalWordQuiz.jsx"]) {
+  for (const f of ["content/classicalWordPassages.jsx", "content/classicalWordContent.jsx", "classicalWordQuiz.jsx"]) {
     assert(!/localStorage|chineseOps:/.test(read(f)), f);
   }
   assert(!/文言字詞|ClassicalWord|classicalWord/.test(read("Storage.jsx")));
@@ -365,7 +374,7 @@ t("測試模式：只寫 chineseOps:test，從不寫 chineseOps:v1", () => {
 
 // ---- 階段 11b：古今異義（gujin）及第二批 ------------------------------------------------------------------------------------
 t("階段 11b：gujin 題格式「下列句子中，「X」的古義是甚麼？」，只在大同與小康，解釋說明古義與今義不同", () => {
-  const g = WORDS.filter((w) => w.type === "gujin");
+  const g = WORDS.filter((w) => w.type === "gujin" && w.passageId === "da-tong-yu-xiao-kang"); // 階段 11c adds 5 more gujin (桃花源記)
   assert.deepEqual(g.map((w) => w.id), ["wyc-49", "wyc-50"]);
   for (const w of g) {
     assert.equal(w.prompt, "下列句子中，「" + w.word + "」的古義是甚麼？", w.id);
@@ -377,7 +386,7 @@ t("階段 11b：gujin 題格式「下列句子中，「X」的古義是甚麼？
 });
 
 t("階段 11b：第一批 44 題一字不改（id 順序、passageId 不變），第二批 14 題屬大同與小康 12 + 愛蓮說 2", () => {
-  const second = WORDS.slice(44);
+  const second = WORDS.slice(44, 58); // 階段 11c adds wyc-59 … wyc-79 after these
   assert.deepEqual(second.map((w) => w.id), Array.from({ length: 14 }, (_, i) => "wyc-" + (45 + i)));
   assert.equal(second.filter((w) => w.passageId === "da-tong-yu-xiao-kang").length, 12);
   assert.equal(second.filter((w) => w.passageId === "ai-lian-shuo").length, 2);
@@ -413,6 +422,123 @@ t("階段 11b：「刑」有兩題（wyc-47 通假、wyc-56 活用），同一�
   }
   assert.equal(seen.size, 2);
   // 蔓 / 枝 (愛蓮說) are different words, so both may share a session
+});
+
+// ---- 階段 11c：《桃花源記》《賣油翁》21 題 ---------------------------------------------------------------------------------
+const NEW11C = WORDS.slice(58);
+
+t("階段 11c：新增 wyc-59 … wyc-79 共 21 題（桃花源記 19 + 賣油翁 2），前 58 題 id 順序不變", () => {
+  assert.deepEqual(NEW11C.map((w) => w.id), Array.from({ length: 21 }, (_, i) => "wyc-" + (59 + i)));
+  assert.equal(NEW11C.filter((w) => w.passageId === "wyc-tao-hua-yuan-ji").length, 19);
+  assert.equal(NEW11C.filter((w) => w.passageId === "wyc-mai-you-weng").length, 2);
+  const cnt = {};
+  NEW11C.forEach((w) => (cnt[w.type] = (cnt[w.type] || 0) + 1));
+  assert.deepEqual(cnt, { duoyi: 6, tongjia: 4, gujin: 5, huoyong: 6 });
+  assert.deepEqual(WORDS.slice(0, 58).map((w) => w.id), Array.from({ length: 58 }, (_, i) => "wyc-" + String(i + 1).padStart(2, "0")));
+});
+
+t("階段 11c：全文資料只供出題用——兩篇 level s1，id 不與文言文選讀重複，不在 CLASSICAL_PROSE_ITEMS", () => {
+  assert.deepEqual(EXTRA.map((p) => p.id), ["wyc-tao-hua-yuan-ji", "wyc-mai-you-weng"]);
+  EXTRA.forEach((p) => assert.equal(p.level, "s1"));
+  const all = PROSE.concat(EXTRA).map((p) => p.id);
+  assert.equal(new Set(all).size, all.length, "passage ids overlap");
+  EXTRA.forEach((p) => assert(!PROSE.some((x) => x.id === p.id || x.title === p.title), p.id + " is in the 文言文選讀 library"));
+  assert.equal(PROSE.length, 39);
+  // 教育局版用字：舍 / 才（詩詞庫節錄用 捨 / 纔，兩邊不同係有意）
+  const tao = EXTRA[0].lines.join("");
+  assert(tao.includes("便舍船") && tao.includes("初極狹，才通人"));
+  assert(!tao.includes("捨") && !tao.includes("纔"));
+  // the file's header says what it is for
+  const hdr = read("content/classicalWordPassages.jsx").split("\n").slice(0, 5).join("\n");
+  assert(hdr.includes("只供「文言字詞」") && hdr.includes("捨") && hdr.includes("纔"));
+});
+
+t("階段 11c：titleOf / isProsePassage——新兩篇有標題但不是文言文選讀篇章；現有篇章照舊", () => {
+  assert.equal(Q.titleOf("wyc-tao-hua-yuan-ji"), "桃花源記");
+  assert.equal(Q.titleOf("wyc-mai-you-weng"), "賣油翁");
+  assert.equal(Q.titleOf("da-tong-yu-xiao-kang"), "大同與小康");
+  assert.equal(Q.titleOf("nope"), "");
+  assert.equal(Q.isProsePassage("wyc-tao-hua-yuan-ji"), false);
+  assert.equal(Q.isProsePassage("wyc-mai-you-weng"), false);
+  PROSE.forEach((p) => assert.equal(Q.isProsePassage(p.id), true, p.id));
+  assert.equal(Q.isProsePassage("nope"), false);
+  // every question's passage has a title
+  WORDS.forEach((w) => assert(Q.titleOf(w.passageId), w.id + " has no title"));
+});
+
+t("階段 11c：同字兩題（尋 / 向 / 得 / 具）3000 節內不會同節出現；新題 79 題都被抽到", () => {
+  const groups = { 尋: ["wyc-59", "wyc-60"], 向: ["wyc-61", "wyc-62"], 得: ["wyc-63", "wyc-64"], 具: ["wyc-66", "wyc-67"] };
+  const pool = Q.poolForLevel("all").items;
+  const seen = new Set();
+  for (let r = 0; r < 3000; r++) {
+    const qs = Q.buildQuestions(pool, 10);
+    assert.equal(qs.length, 10);
+    const ids = qs.map((q) => q.itemId);
+    ids.forEach((i) => seen.add(i));
+    for (const [word, g] of Object.entries(groups)) assert(!(ids.includes(g[0]) && ids.includes(g[1])), "both 「" + word + "」 questions in one session");
+  }
+  for (const w of WORDS) assert(seen.has(w.id), w.id + " never asked");
+  // 同一節同一 (passageId, word) 最多一題（全庫、中一、中二）
+  for (const lv of ["all", "s1", "s2"]) {
+    const p = Q.poolForLevel(lv).items;
+    for (let r = 0; r < 500; r++) {
+      const keys = Q.buildQuestions(p, 10).map((q) => q.passageId + "|" + q.word);
+      assert.equal(new Set(keys).size, keys.length, lv);
+    }
+  }
+});
+
+t("階段 11c：gujin 5 題（豁然開朗／交通／妻子／絕境／無論）格式、標籤和可出題", () => {
+  const g = NEW11C.filter((w) => w.type === "gujin");
+  assert.deepEqual(g.map((w) => w.word), ["豁然開朗", "交通", "妻子", "絕境", "無論"]);
+  for (const w of g) {
+    assert.equal(w.prompt, "下列句子中，「" + w.word + "」的古義是甚麼？", w.id);
+    assert(w.explanation.includes("古義") && w.explanation.includes("意思不同了"), w.id);
+  }
+  const pool = Q.poolForLevel("s1").items;
+  const seen = new Set();
+  for (let r = 0; r < 600; r++) Q.buildQuestions(pool, 10).forEach((q) => q.kind === "gujin" && seen.add(q.itemId));
+  assert.deepEqual([...seen].sort(), g.map((w) => w.id).sort());
+});
+
+t("階段 11c：錯題本——答錯新篇章（桃花源記／賣油翁）不呼叫 onAnswerItem，答錯舊篇章呼叫一次，答對不呼叫", () => {
+  // The screen (JSX) cannot be mounted in node, so: (1) the real guard in WordPracticeSession.selectOption is read from the source,
+  // (2) that same guard is run, with the real isProsePassage, as a function over every question of the whole library.
+  const src = read("ClassicalProseModule.jsx");
+  const sess = src.slice(src.indexOf("function WordPracticeSession"), src.indexOf("function ListViewA2"));
+  const m = sess.match(/function selectOption\(i\) \{([\s\S]*?)\n    \}\n/);
+  assert(m, "selectOption found");
+  assert(/else if \(ClassicalWordQuiz\.isProsePassage\(q\.passageId\)\) onAnswerItem\(q\.passageId, false\);/.test(m[1]));
+  assert.equal((m[1].match(/onAnswerItem\(/g) || []).length, 1);
+  assert(!/onAnswerItem\(q\.passageId, true\)/.test(sess));
+  // simulate that handler body for each question and each possible click
+  const calls = [];
+  const onAnswerItem = (id, ok) => calls.push([id, ok]);
+  const click = (q, i) => {
+    if (i === q.correctIndex) return; // setCorrectCount
+    else if (Q.isProsePassage(q.passageId)) onAnswerItem(q.passageId, false);
+  };
+  for (const q of Q.buildQuestions(Q.poolForLevel("all").items, 500)) {
+    for (let i = 0; i < 4; i++) {
+      calls.length = 0;
+      click(q, i);
+      if (i === q.correctIndex) assert.equal(calls.length, 0);
+      else if (q.passageId.startsWith("wyc-")) assert.equal(calls.length, 0, q.itemId + " put a 文言字詞-only passage into the 錯題本");
+      else assert.deepEqual(calls, [[q.passageId, false]]);
+    }
+  }
+  // every passage id that can reach the 錯題本 exists in the 文言文選讀 list
+  WORDS.forEach((w) => assert.equal(Q.isProsePassage(w.passageId), PROSE.some((p) => p.id === w.passageId), w.id));
+  // the title shown on the screen comes from titleOf
+  assert(sess.includes("ClassicalWordQuiz.titleOf"));
+  assert(!/CLASSICAL_PROSE_ITEMS\.find/.test(sess));
+});
+
+t("階段 11c：新題的程度跟全文資料（桃花源記／賣油翁 = 中一）", () => {
+  Q.itemsWithLevel().filter((w) => NEW11C.some((n) => n.id === w.id)).forEach((w) => assert.equal(w.level, "s1", w.id));
+  // 文言文選讀 list / 綜合練習 pool never contain them
+  const mod = read("ClassicalProseModule.jsx");
+  assert(!/CLASSICAL_WORD_EXTRA_PASSAGES/.test(mod));
 });
 
 t.done();

@@ -298,8 +298,7 @@ window.App = window.App || {};
   // never takes it out.
   function WordPracticeSession({ pool, onBack, onFinish, onAnswerItem }) {
     const [questions] = useState(() => {
-      const titleOf = (id) => (CLASSICAL_PROSE_ITEMS.find((p) => p.id === id) || {}).title || "";
-      return ClassicalWordQuiz.buildQuestions(pool, ClassicalWordQuiz.QUESTION_COUNT).map((q) => wordToQuestion(q, titleOf));
+      return ClassicalWordQuiz.buildQuestions(pool, ClassicalWordQuiz.QUESTION_COUNT).map((q) => wordToQuestion(q, ClassicalWordQuiz.titleOf));
     });
     const [qIndex, setQIndex] = useState(0);
     const [selected, setSelected] = useState(null);
@@ -314,7 +313,7 @@ window.App = window.App || {};
       if (answered) return;
       setSelected(i);
       if (i === q.correctIndex) setCorrectCount((c) => c + 1);
-      else onAnswerItem(q.passageId, false);
+      else if (ClassicalWordQuiz.isProsePassage(q.passageId)) onAnswerItem(q.passageId, false); // 階段 11c: 文言字詞專用篇章不在文言文選讀，不入錯題本
     }
 
     function handleNext() {
