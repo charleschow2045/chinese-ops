@@ -2391,7 +2391,7 @@ Changes: `src/content/classicalWordContent.jsx` (wyc-45 … wyc-58 appended, hea
 - **已知但冇納入：** 「志」（大同與小康「而有志焉」，教育局只寫「一說通「誌」」，本身不肯定，不出題）· 「怪」「干」兩個字因為標註有爭議（11a 已記）。
 - **已知限制：** 中一（為學 1 題 + 愛蓮說 2 題 = 3 題）仍然少於 5 題門檻，所以揀中一會顯示全部題目加提示；古今異義只有 2 題。
 
-## 階段 11c — 文言字詞加入《桃花源記》《賣油翁》21 題 (Dec 2026) — **待審核**（分支 `claude/word-quiz-3`，由 master `e6e05fd` 開出，未 merge）
+## 階段 11c — 文言字詞加入《桃花源記》《賣油翁》21 題 (Dec 2026) — **已審核並已合併**（Charles 逐題核對 21 題差異 0；審核後只修正 `docs/idiom-audit.md` 一行；分支 `claude/word-quiz-3` 以 fast-forward 合併入 master，master 由 `e6e05fd` → `afbe50c`，16 個檔案／456 個測試通過）
 Changes: `src/content/classicalWordPassages.jsx` (new), `src/content/classicalWordContent.jsx` (wyc-59 … wyc-79 appended, 逐字照 Charles 原稿), `src/classicalWordQuiz.jsx`, `src/ClassicalProseModule.jsx` (兩處), `index.html` (一個 script tag), `tests/classical-word-quiz.test.js`, `docs/idiom-audit.md` (+2 行), this file. 其他模組、儲存欄位、`classicalProseContent.jsx`、詩詞庫、`idiomContent.jsx` 一字未動。
 - **新增檔案 `classicalWordPassages.jsx`：** 輸出 `window.App.Content.CLASSICAL_WORD_EXTRA_PASSAGES`（《桃花源記》`wyc-tao-hua-yuan-ji`、《賣油翁》`wyc-mai-you-weng`，教育局版全文，level 都是 `s1`），**只供「文言字詞」驗證原句（`sentence` 必須是 `lines` 合併後的子字串）和判斷程度**；不在文言文選讀的篇章列表、綜合練習、錯題本，也冇改動詩詞庫。載入次序：`classicalProseContent.jsx` → `classicalWordPassages.jsx` → `classicalWordContent.jsx` → `classicalWordQuiz.jsx`。
 - **題庫 79 題（第一批 44 + 11b 14 + 11c 21）：** 通假字 20、一字多義 22、詞類活用 30、古今異義 7。11c 的 21 題：桃花源記 19（一字多義 6：尋×2、向×2、得×2；通假字 4：舍、具×2、要；古今異義 5：豁然開朗、交通、妻子、絕境、無論；詞類活用 4：異、窮、盡、語）+ 賣油翁 2（詞類活用：輕、射）。程度分佈：中二 55 / 中一 24（為學 1 + 愛蓮說 2 + 桃花源記 19 + 賣油翁 2）/ 小五 0 / 小六 0 / 全部 79。
@@ -2402,4 +2402,4 @@ Changes: `src/content/classicalWordPassages.jsx` (new), `src/content/classicalWo
 - **測試：** `classical-word-quiz.test.js` 31 → 38（+7）。**改動咗嘅原有測試：** ① 題庫總數／id 範圍 58 → 79（`wyc-01 … wyc-79`）② 類型數量 16/16/24/2 → 20/22/30/7 ③ 篇章數 12 → 14 同程度分佈 s1 3 → 24 ④ `itemsWithLevel` 長度 58 → 79、全部 79、中二 55、新增中一 24 ⑤ 「程度題數少於 5」測試：中一由 empty true（58 題）改為 empty false（24 題），只有小五／小六 empty true（79 題）⑥ 3000 節覆蓋 58 → 79 ⑦ 程度篩選測試加入中一池 ⑧ index.html 載入次序加入新檔、「新檔案不碰 localStorage」加入新檔 ⑨ `passageId` 對應篇章改為查「文言文選讀 + 全文資料」⑩ 11b 嘅 gujin 測試限定大同與小康兩題、11b 第二批測試限定 `slice(44, 58)` ⑪ 模組接線測試嘅答錯檢查由 `else onAnswerItem(...)` 改為 `else if (isProsePassage(...)) onAnswerItem(...)`。新增 7 個：21 題 id／篇章／類型數、全文資料只供出題用（id 不重複、不在文言文選讀、用字舍／才）、`titleOf`／`isProsePassage`、同字兩題（尋／向／得／具）3000 節不同節 + 79 題都被抽到、5 題古今異義、錯題本邏輯（見下）、新題程度為 s1。
   **錯題本測試點驗證：** React 畫面無法喺 node 掛載，所以 (1) 從原始碼讀出 `selectOption` 本體，檢查答錯只有一個 `onAnswerItem`，且受 `isProsePassage` 把關；(2) 用真嘅 `isProsePassage` 將同一段判斷寫成函數，逐題逐選項模擬點擊：答對 0 次呼叫、答錯新篇章 0 次呼叫、答錯舊篇章 1 次 `onAnswerItem(passageId, false)`。真實畫面行為由 Playwright 驗證（見報告）。
 - **已知限制：** 同一字的兩題（尋、向、得、具）每節只會抽到其中一題；古今異義共 7 題；桃花源記佔中一池 24 題中的 19 題，揀中一時幾乎都係桃花源記。
-- **狀態：待審核。** 審核通過前不 merge；通過後先確認 master 仍是 `e6e05fd`，再 fast-forward。
+- **狀態：已審核並已合併**（master `afbe50c`；審核後修正：`docs/idiom-audit.md` §4.2「依樣畫葫蘆」一行刪去誤抄的「hǔ hǔ／hū hū」，只留「輕聲 lu／lú」；馬馬虎虎一行不變）。
